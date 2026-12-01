@@ -467,6 +467,17 @@ a {
   transform: translateY(-1px);
 }
 
+.button-danger-ghost {
+  color: #a5223a;
+  background: var(--red-soft);
+  border-color: rgb(216 74 98 / 18%);
+}
+
+.button-danger-ghost:hover {
+  background: #ffe8ed;
+  border-color: rgb(216 74 98 / 32%);
+}
+
 .button:active {
   transform: translateY(0);
 }

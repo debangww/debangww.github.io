@@ -8,7 +8,11 @@
       name="description"
       content="项目周报联动看板，按开发处查阅项目周报。"
     />
-    <title>项目周报 · WK47</title>
+    <meta property="og:title" content="项目周报" />
+    <meta property="og:description" content="项目周报联动看板，按开发处查阅项目周报。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://debangww.github.io/" />
+    <title>项目周报</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body data-page="overview">
@@ -160,6 +164,17 @@
         </div>
 
         <div class="topbar-actions">
+          <button
+            id="undo-all-completions"
+            class="button button-danger-ghost"
+            type="button"
+            title="一次性撤销全部项目的完成确认"
+            data-undo-all-completions
+            hidden
+          >
+            <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+            撤销全部完成
+          </button>
           <a
             id="wps-link"
             class="button button-secondary"

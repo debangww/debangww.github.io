@@ -219,6 +219,7 @@
     completionTitle: document.getElementById("completion-title"),
     completionDescription: document.getElementById("completion-description"),
     confirmCompletion: document.getElementById("confirm-completion"),
+    undoAllCompletions: document.getElementById("undo-all-completions"),
     workbookFile: document.getElementById("workbook-file"),
     fileDropTitle: document.getElementById("file-drop-title"),
     fileDropDetail: document.getElementById("file-drop-detail"),
@@ -291,7 +292,7 @@
     const currentWeekRange = formatWeekRange(currentWeek);
     const isStale = currentWeek.year !== dataWeek.year || currentWeek.week !== dataWeek.week;
 
-    document.title = `${groupName} · ${divisionName} · ${currentWeekLabel}`;
+    document.title = "项目周报";
     setText("top-period", currentWeekLabel);
     setText("top-as-of", currentWeekRange);
     setText("top-data-version", `数据 ${meta.period}${isStale ? " · 待同步" : ""}`);
@@ -338,6 +339,7 @@
     renderArchiveSelector();
     renderArchive();
     renderWatchlist();
+    updateCompletionResetControl();
   }
 
   function renderOverview() {
@@ -2091,6 +2093,26 @@
     );
   }
 
+  function updateCompletionResetControl() {
+    const count = Object.keys(state.completionConfirmations || {}).length;
+    elements.undoAllCompletions.hidden = count === 0;
+    elements.undoAllCompletions.title =
+      count > 0
+        ? `一次性撤销全部 ${count} 个项目的完成确认`
+        : "当前没有需要撤销的完成确认";
+  }
+
+  function clearAllCompletionConfirmations() {
+    const count = Object.keys(state.completionConfirmations || {}).length;
+    state.completionConfirmations = {};
+    window.localStorage.setItem(COMPLETION_STORAGE_KEY, "{}");
+    closeCompletionModal();
+    renderAll();
+    showToast(
+      count > 0 ? `已一次性撤销 ${count} 个项目的完成确认。` : "当前没有需要撤销的完成确认。"
+    );
+  }
+
   function openCompletionModal(project, action = "confirm") {
     state.pendingCompletionProjectKey = project.key;
     state.pendingCompletionAction = action;
@@ -2137,6 +2159,7 @@
     closeCompletionModal();
     renderArchive();
     renderWatchlist();
+    updateCompletionResetControl();
     showToast(isUndo ? "已撤销完成确认。" : "项目已完成确认。");
   }
 
@@ -2893,6 +2916,11 @@
         return;
       }
 
+      if (event.target.closest("[data-undo-all-completions]")) {
+        clearAllCompletionConfirmations();
+        return;
+      }
+
       if (event.target.closest("[data-close-completion]")) {
         closeCompletionModal();
         return;
@@ -3065,6 +3093,10 @@
       "click",
       confirmCurrentProjectCompletion
     );
+    elements.undoAllCompletions.addEventListener(
+      "click",
+      clearAllCompletionConfirmations
+    );
 
     const fileDrop = document.querySelector(".file-drop");
     ["dragenter", "dragover"].forEach((type) => {
@@ -3137,6 +3169,16 @@
 
     try {
       const imported = await parseWorkbookFile(state.pendingFile);
+      const previousPeriod = state.data.meta.period;
+      const completionCount = Object.keys(
+        state.completionConfirmations || {}
+      ).length;
+      const shouldResetCompletions =
+        imported.meta.period !== previousPeriod && completionCount > 0;
+      if (shouldResetCompletions) {
+        state.completionConfirmations = {};
+        window.localStorage.setItem(COMPLETION_STORAGE_KEY, "{}");
+      }
       imported.meta.groupName = state.group.meta.groupName;
       imported.meta.divisionKey = state.activeDivisionKey;
       imported.meta.divisionName = state.data.meta.divisionName;
@@ -3185,10 +3227,13 @@
       const qualityMessage = invalidCompletionCount
         ? ` 检出 ${invalidCompletionCount} 个“实际完成项目时间”异常，请在项目明细中核对。`
         : "";
+      const completionResetMessage = shouldResetCompletions
+        ? ` 周报周期已更新，${completionCount} 个完成确认已自动撤销。`
+        : "";
       elements.importMessage.textContent = `已载入 ${imported.projects.length} 个项目，看板已同步更新。${qualityMessage}`;
       elements.importMessage.classList.add("is-success");
       showToast(
-        `${imported.meta.divisionName}已更新至 ${imported.meta.period}，共 ${imported.projects.length} 个项目。${qualityMessage}`
+        `${imported.meta.divisionName}已更新至 ${imported.meta.period}，共 ${imported.projects.length} 个项目。${qualityMessage}${completionResetMessage}`
       );
       window.setTimeout(() => {
         closeSyncModal();
