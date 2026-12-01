@@ -1,0 +1,3597 @@
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "commercial-weekly-dashboard-data-v1";
+  const GROUP_STORAGE_KEY = "commercial-weekly-dashboard-group-v2";
+  const EDITS_STORAGE_KEY = "commercial-weekly-dashboard-edits-v1";
+  const NEW_CONTENT_STORAGE_KEY = "commercial-weekly-dashboard-new-content-v1";
+  const WATCH_STORAGE_KEY = "commercial-weekly-dashboard-watchlist-v1";
+  const COMPLETION_STORAGE_KEY =
+    "commercial-weekly-dashboard-completion-confirmations-v1";
+  const EMBEDDED_GROUP = window.WEEKLY_GROUP_DATA;
+  const STATUS_ORDER = [
+    "项目计划中",
+    "正常推进",
+    "项目后延",
+    "项目暂停",
+    "正常完成",
+    "状态未标注",
+  ];
+  const STAGE_ORDER = [
+    "初始设计",
+    "设计阶段",
+    "设计定型",
+    "大货阶段",
+    "暂停",
+    "终止",
+    "完成",
+  ];
+  const DEVELOPER_ORDERS = {
+    commercial: [
+      "照明+智能控制组",
+      "照明+产品开发一组",
+      "商用室内开发一组",
+      "商用室内开发二组",
+      "商用室内开发三组",
+      "商用户外开发一组",
+      "商用户外开发二组",
+      "商用户外开发三组",
+    ],
+    civil: [
+      "民用光源开发一组",
+      "民用光源开发二组",
+      "民用灯具开发一组",
+      "民用灯具开发二组",
+    ],
+  };
+  const STATUS_META = {
+    项目计划中: {
+      color: "var(--brand)",
+      bg: "var(--brand-soft)",
+      text: "#244bb8",
+      dot: "var(--brand)",
+    },
+    正常推进: {
+      color: "var(--teal)",
+      bg: "var(--teal-soft)",
+      text: "#08776b",
+      dot: "var(--teal)",
+    },
+    项目后延: {
+      color: "var(--amber)",
+      bg: "var(--amber-soft)",
+      text: "#966006",
+      dot: "var(--amber)",
+    },
+    项目暂停: {
+      color: "var(--slate)",
+      bg: "var(--slate-soft)",
+      text: "#536176",
+      dot: "var(--slate)",
+    },
+    正常完成: {
+      color: "var(--completed)",
+      bg: "#edf3ff",
+      text: "#2d65bb",
+      dot: "var(--completed)",
+    },
+    状态未标注: {
+      color: "var(--unknown)",
+      bg: "#f1f3f6",
+      text: "#596579",
+      dot: "var(--unknown)",
+    },
+  };
+  const DEVELOPER_COLORS = [
+    "var(--brand)",
+    "var(--teal)",
+    "var(--violet)",
+    "var(--amber)",
+    "#4d78af",
+    "#8c6d48",
+    "#577f7c",
+    "#7a6c9e",
+  ];
+  const OFFICE_ACCENTS = [
+    ["#234fda", "#eef3ff"],
+    ["#0e9f8d", "#e6f7f4"],
+    ["#7657d6", "#f2eeff"],
+    ["#d88a08", "#fff4dd"],
+    ["#3a78d4", "#edf3ff"],
+    ["#9a6d3e", "#f8efe6"],
+    ["#40807a", "#eaf6f4"],
+    ["#735f9d", "#f2eef9"],
+  ];
+  const FIELD_ALIASES = {
+    id: ["NPI管理序号"],
+    name: ["项目名称"],
+    status: ["项目状态"],
+    stage: ["项目阶段"],
+    developer: ["开发处"],
+    production: ["生产处"],
+    category: ["项目品类"],
+    customer: ["客户代码"],
+    level: ["项目等级"],
+    grade: ["项目等级(Ⅰ-Ⅴ)", "项目等级（Ⅰ-Ⅴ）"],
+    recoverable: ["延期是否能挽回"],
+    smallProjectCount: ["小项目数"],
+    fixtureCount: ["裸灯号数"],
+    specialist: ["NPI专员"],
+    supervisor: ["项目主管"],
+    salesperson: ["业务员"],
+    salesOffice: ["业务处"],
+    location: ["量产生产地"],
+    launchDate: ["立项/企划时间"],
+    completionMilestone: ["完成节点（立项）"],
+    customerDue: ["客户要求\n完成时间", "客户要求完成时间"],
+    committedDate: ["承诺完成时间"],
+    actualProjectDate: ["实际完成项目时间"],
+    forecastDate: ["预测计划\n本周", "预测计划本周"],
+    lastForecastDate: ["预测计划\n(上周)", "预测计划(上周)"],
+    trendDays: ["两周预测变化"],
+    delayedSmallCount: ["延期小项目数"],
+    delayedSmallIds: ["延期小项目号"],
+    issue: ["后延问题"],
+    responsibilityDepartment: ["责任部门"],
+    responsibilityPerson: ["责任人"],
+    responsibilityType: ["责任分类/现象"],
+    varianceReason: ["差异原因"],
+    remainingManagementDays: ["管控剩余时间"],
+  };
+  const SECTION_ORDER = [
+    "项目基本信息",
+    "项目完成时间管理",
+    "项目进度管理",
+    "延期责任管理",
+    "项目状态",
+  ];
+  const RISK_FIELD_ORDER = ["项目风险预兆", "风险影响", "责任部门"];
+  const EDITABLE_SECTIONS = new Set(["coordination"]);
+
+  const initialGroupData = loadInitialGroupData();
+  const initialDivisionKey =
+    initialGroupData.meta.defaultDivision &&
+    initialGroupData.divisions[initialGroupData.meta.defaultDivision]
+      ? initialGroupData.meta.defaultDivision
+      : "commercial";
+
+  const state = {
+    group: initialGroupData,
+    activeDivisionKey: initialDivisionKey,
+    data: initialGroupData.divisions[initialDivisionKey],
+    page: "overview",
+    filters: {
+      status: "",
+      developer: "",
+      production: "",
+    },
+    archiveOffice: "",
+    archiveSupervisor: "",
+    selectedProjectKey: "",
+    manualEdits: loadManualEdits(),
+    newContentDiffs: loadNewContentDiffs(),
+    watchedProjects: loadWatchedProjects(),
+    completionConfirmations: loadCompletionConfirmations(),
+    detailReturnPage: "archives",
+    pendingCompletionProjectKey: "",
+    pendingCompletionAction: "confirm",
+    explorerQuery: "",
+    explorerLevel: "",
+    explorerProjectKey: "",
+    pendingFile: null,
+  };
+
+  const elements = {
+    pageTitle: document.getElementById("page-title"),
+    overviewView: document.getElementById("view-overview"),
+    archivesView: document.getElementById("view-archives"),
+    watchlistView: document.getElementById("view-watchlist"),
+    watchlistContent: document.getElementById("watchlist-content"),
+    watchSummary: document.getElementById("watch-summary"),
+    watchNavCount: document.getElementById("watch-nav-count"),
+    kpiGrid: document.getElementById("kpi-grid"),
+    officeIndex: document.getElementById("office-index"),
+    activeFilters: document.getElementById("active-filters"),
+    statusContent: document.getElementById("status-content"),
+    levelContent: document.getElementById("level-content"),
+    developerContent: document.getElementById("developer-content"),
+    phaseContent: document.getElementById("phase-content"),
+    categoryContent: document.getElementById("category-content"),
+    projectDetailSearch: document.getElementById("project-detail-search"),
+    projectDetailLevelFilter: document.getElementById("project-detail-level-filter"),
+    projectDetailList: document.getElementById("project-detail-list"),
+    projectInfoPreview: document.getElementById("project-info-preview"),
+    projectTableBody: document.getElementById("project-table-body"),
+    projectListCaption: document.getElementById("project-list-caption"),
+    archiveSelect: document.getElementById("archive-select"),
+    archiveClear: document.getElementById("archive-clear"),
+    officeOverviewBack: document.getElementById("office-overview-back"),
+    archiveSelectorPanel: document.querySelector(".archive-selector-panel"),
+    archiveLayout: document.getElementById("archive-layout"),
+    officeFilterPanel: document.getElementById("office-filter-panel"),
+    archiveDirectory: document.getElementById("archive-directory"),
+    archiveDetail: document.getElementById("archive-detail"),
+    archiveTotalCount: document.getElementById("archive-total-count"),
+    coverageDevelopers: document.getElementById("coverage-developers"),
+    coverageProduction: document.getElementById("coverage-production"),
+    syncModal: document.getElementById("sync-modal"),
+    completionModal: document.getElementById("completion-modal"),
+    completionTitle: document.getElementById("completion-title"),
+    completionDescription: document.getElementById("completion-description"),
+    confirmCompletion: document.getElementById("confirm-completion"),
+    workbookFile: document.getElementById("workbook-file"),
+    fileDropTitle: document.getElementById("file-drop-title"),
+    fileDropDetail: document.getElementById("file-drop-detail"),
+    importMessage: document.getElementById("import-message"),
+    importData: document.getElementById("import-data"),
+    resetData: document.getElementById("reset-data"),
+    toast: document.getElementById("toast"),
+  };
+
+  let toastTimer = null;
+
+  init();
+
+  function init() {
+    bindEvents();
+    updateMeta();
+    renderAll();
+    window.setInterval(updateMeta, 60 * 60 * 1000);
+  }
+
+  function loadInitialGroupData() {
+    try {
+      const stored = window.localStorage.getItem(GROUP_STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (isValidGroup(parsed)) {
+          return parsed;
+        }
+      }
+    } catch (error) {
+      console.warn("Stored dashboard group could not be loaded.", error);
+    }
+    return cloneData(EMBEDDED_GROUP);
+  }
+
+  function cloneData(value) {
+    if (typeof structuredClone === "function") {
+      return structuredClone(value);
+    }
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function isValidDataset(dataset) {
+    return Boolean(
+      dataset &&
+        dataset.meta &&
+        Array.isArray(dataset.projects) &&
+        dataset.projects.length > 0 &&
+        dataset.projects.every((project) => project.name && project.raw)
+    );
+  }
+
+  function isValidGroup(group) {
+    return Boolean(
+      group &&
+        group.meta &&
+        group.divisions &&
+        Object.values(group.divisions).some((dataset) => isValidDataset(dataset))
+    );
+  }
+
+  function updateMeta() {
+    const { meta } = state.data;
+    const groupName = state.group.meta.groupName || "通用照明事业群";
+    const divisionName = meta.divisionName || state.activeDivisionKey;
+    const formattedDate = formatDate(meta.asOf);
+    const currentWeek = isoWeekInfo(new Date());
+    const dataWeek = isoWeekInfo(new Date(`${meta.asOf}T12:00:00`));
+    const currentWeekLabel = `WK${String(currentWeek.week).padStart(2, "0")}`;
+    const currentWeekRange = formatWeekRange(currentWeek);
+    const isStale = currentWeek.year !== dataWeek.year || currentWeek.week !== dataWeek.week;
+
+    document.title = `${groupName} · ${divisionName} · ${currentWeekLabel}`;
+    setText("top-period", currentWeekLabel);
+    setText("top-as-of", currentWeekRange);
+    setText("top-data-version", `数据 ${meta.period}${isStale ? " · 待同步" : ""}`);
+    setText("overview-current-week", currentWeekLabel);
+    setText("overview-current-range", currentWeekRange);
+    setText("overview-data-version", `数据 ${meta.period}${isStale ? " · 待同步" : ""}`);
+    setText("sidebar-period", meta.period);
+    setText("sidebar-source-name", meta.sourceName);
+    setText("sidebar-updated", `截至 ${formattedDate}`);
+    setText("filter-data-period", `本周 ${currentWeekLabel}`);
+    setText(
+      "filter-data-updated",
+      `${currentWeekRange} · ${divisionName} · 数据 ${meta.period}`
+    );
+    setText("modal-division", divisionName);
+    setText("modal-period", meta.period);
+    setText(
+      "modal-source-meta",
+      `${meta.sourceName} · 数据时间 ${formatDateTime(meta.sourceUpdatedAt)}`
+    );
+    document.getElementById("wps-link").href = meta.wpsUrl;
+    document.getElementById("modal-wps-link").href = meta.wpsUrl;
+    document.querySelectorAll(".division-tab").forEach((tab) => {
+      const active = tab.dataset.division === state.activeDivisionKey;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    document.body.dataset.division = state.activeDivisionKey;
+    const periodChip = document.querySelector(".period-chip");
+    periodChip?.classList.toggle("is-stale", isStale);
+    if (periodChip) {
+      periodChip.title = `本周 ${currentWeekLabel}（${currentWeekRange}）；当前数据版本 ${meta.period}`;
+    }
+    document
+      .getElementById("filter-data-updated")
+      ?.classList.toggle("is-stale", isStale);
+    document
+      .getElementById("overview-data-version")
+      ?.classList.toggle("is-stale", isStale);
+  }
+
+  function renderAll() {
+    renderOverview();
+    renderArchiveSelector();
+    renderArchive();
+    renderWatchlist();
+  }
+
+  function renderOverview() {
+    const allProjects = state.data.projects;
+    const developers = uniqueSorted(allProjects.map((project) => project.developer || "未标注"));
+    const productionOffices = uniqueSorted(
+      allProjects.map((project) => normalizeProduction(project.production))
+    );
+
+    setText("coverage-developers", `${developers.length} 个开发处`);
+    setText("coverage-production", `${productionOffices.length} 个生产处`);
+    setText("archive-total-count", String(allProjects.length));
+
+    renderActiveFilters();
+    renderKpis();
+    renderStatusPanel();
+    renderLevelPanel();
+    renderDeveloperPanel();
+    renderPhasePanel();
+    renderCategoryPanel();
+    renderProjectExplorer();
+
+    elements.officeIndex.innerHTML = uniqueDeveloperNames()
+      .map(
+        (developer, index) => {
+          const [accent, soft] = OFFICE_ACCENTS[index % OFFICE_ACCENTS.length];
+          return `
+          <button class="office-index-item ${
+            state.archiveOffice === developer ? "is-selected" : ""
+          }" type="button" data-open-office="${escapeAttr(
+            developer
+          )}" style="--office-accent:${accent};--office-soft:${soft}">
+            <span class="office-index-icon">
+              <svg class="icon" aria-hidden="true"><use href="#icon-people"></use></svg>
+            </span>
+            <span class="office-index-name">${escapeHTML(developer)}</span>
+          </button>
+        `;
+        }
+      )
+      .join("");
+  }
+
+  function renderActiveFilters() {
+    const chips = [];
+    if (state.filters.status) {
+      chips.push(filterChip("状态", state.filters.status, "status"));
+    }
+    if (state.filters.developer) {
+      chips.push(filterChip("开发处", state.filters.developer, "developer"));
+    }
+    if (state.filters.production) {
+      chips.push(filterChip("生产处", state.filters.production, "production"));
+    }
+
+    if (!chips.length) {
+      elements.activeFilters.innerHTML = "";
+      return;
+    }
+
+    elements.activeFilters.innerHTML =
+      '<span class="filter-strip-label">当前联动筛选</span>' +
+      chips.join("") +
+      '<button class="filter-clear" type="button" data-clear-all-filters>清除全部</button>';
+  }
+
+  function renderSidebarFilters() {
+    const statusProjects = filterProjects({ ignore: "status" });
+    const statusCounts = countBy(
+      statusProjects,
+      (project) => project.status || "状态未标注"
+    );
+    const statuses = orderedStatuses(Object.keys(statusCounts));
+    elements.summaryStatusFilter.innerHTML = statuses
+      .map((status) => {
+        const meta = statusMeta(status);
+        return `
+          <button
+            class="sidebar-filter-option ${
+              state.filters.status === status ? "is-selected" : ""
+            }"
+            type="button"
+            data-filter-status="${escapeAttr(status)}"
+            style="--filter-color:${meta.dot};--filter-soft:${meta.bg}"
+          >
+            <i></i>
+            <span>${escapeHTML(status)}</span>
+            <strong>${statusCounts[status]}</strong>
+          </button>
+        `;
+      })
+      .join("");
+
+    const developerOptions = uniqueDeveloperNames();
+    elements.summaryDeveloperFilter.innerHTML =
+      '<option value="">全部开发处</option>' +
+      developerOptions
+        .map(
+          (developer) =>
+            `<option value="${escapeAttr(developer)}" ${
+              state.filters.developer === developer ? "selected" : ""
+            }>${escapeHTML(developer)}</option>`
+        )
+        .join("");
+
+    const productions = uniqueSorted(
+      state.data.projects.map((project) => normalizeProduction(project.production))
+    );
+    elements.summaryProductionFilter.innerHTML =
+      '<option value="">全部生产处</option>' +
+      productions
+        .map(
+          (production) =>
+            `<option value="${escapeAttr(production)}" ${
+              state.filters.production === production ? "selected" : ""
+            }>${escapeHTML(production)}</option>`
+        )
+        .join("");
+  }
+
+  function filterChip(label, value, key) {
+    return `
+      <button class="filter-chip" type="button" data-clear-filter="${escapeAttr(key)}">
+        ${escapeHTML(label)}：${escapeHTML(value)}
+        <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+      </button>
+    `;
+  }
+
+  function renderKpis() {
+    const projects = filterProjects({ ignore: "status" });
+    const normal = projects.filter((project) => project.status === "正常推进").length;
+    const delayed = projects.filter((project) => project.status === "项目后延");
+    const paused = projects.filter((project) => project.status === "项目暂停").length;
+    const developers = countBy(projects, (project) => project.developer || "未标注");
+    const productionOffices = countBy(projects, (project) =>
+      normalizeProduction(project.production)
+    );
+    const recoverable = delayed.filter((project) => {
+      return rawValue(project, FIELD_ALIASES.recoverable) === "是";
+    }).length;
+    const pct = projects.length ? Math.round((normal / projects.length) * 100) : 0;
+
+    const cards = [
+      {
+        key: "",
+        index: "01",
+        icon: "icon-project",
+        label: "项目总量",
+        value: projects.length,
+        unit: "个",
+        ratio: 100,
+        meta: `<strong>${Object.keys(developers).length}</strong> 个开发处 · <strong>${Object.keys(
+          productionOffices
+        ).length}</strong> 个生产处`,
+        accent: "var(--brand)",
+        accentSoft: "var(--brand-soft)",
+        accentBorder: "rgb(35 79 218 / 22%)",
+      },
+      {
+        key: "正常推进",
+        index: "02",
+        icon: "icon-check",
+        label: "正常推进",
+        value: normal,
+        unit: "个",
+        ratio: pct,
+        meta: `<strong>${pct}%</strong> 占当前范围`,
+        accent: "var(--teal)",
+        accentSoft: "var(--teal-soft)",
+        accentBorder: "rgb(14 159 141 / 22%)",
+      },
+      {
+        key: "项目后延",
+        index: "03",
+        icon: "icon-alert",
+        label: "项目后延",
+        value: delayed.length,
+        unit: "个",
+        ratio: projects.length
+          ? Math.round((delayed.length / projects.length) * 100)
+          : 0,
+        meta: `<strong>${recoverable}</strong> 个可挽回`,
+        accent: "var(--amber)",
+        accentSoft: "var(--amber-soft)",
+        accentBorder: "rgb(216 138 8 / 24%)",
+      },
+      {
+        key: "项目暂停",
+        index: "04",
+        icon: "icon-pause",
+        label: "项目暂停",
+        value: paused,
+        unit: "个",
+        ratio: projects.length ? Math.round((paused / projects.length) * 100) : 0,
+        meta: "本期周报记录",
+        accent: "var(--slate)",
+        accentSoft: "var(--slate-soft)",
+        accentBorder: "rgb(100 116 139 / 20%)",
+      },
+    ];
+
+    elements.kpiGrid.innerHTML = cards
+      .map((card) => {
+        const selected = card.key && state.filters.status === card.key;
+        return `
+          <button
+            class="kpi-card ${selected ? "is-selected" : ""}"
+            type="button"
+            data-filter-status="${escapeAttr(card.key)}"
+            style="--accent:${card.accent};--accent-soft:${card.accentSoft};--accent-border:${card.accentBorder}"
+          >
+            <span class="kpi-top">
+              <span class="kpi-heading">
+                <span class="kpi-icon">
+                  <svg class="icon" aria-hidden="true"><use href="#${card.icon}"></use></svg>
+                </span>
+                <span class="kpi-label">${escapeHTML(card.label)}</span>
+              </span>
+              <span class="kpi-index">${card.index}</span>
+            </span>
+            <span class="kpi-value-row">
+              <span class="kpi-value">${card.value}</span>
+              <span class="kpi-unit">${escapeHTML(card.unit)}</span>
+            </span>
+            <span class="kpi-meta">${card.meta}</span>
+            <span class="kpi-progress">
+              <i style="--width:${card.ratio}%"></i>
+            </span>
+          </button>
+        `;
+      })
+      .join("");
+  }
+
+  function renderStatusPanel() {
+    const projects = filterProjects({ ignore: "status" });
+    const counts = countBy(projects, (project) => project.status || "状态未标注");
+    const statuses = orderedStatuses(Object.keys(counts));
+    const total = projects.length;
+
+    if (!total) {
+      elements.statusContent.innerHTML = emptyPanel("当前筛选范围暂无项目");
+      return;
+    }
+
+    let cursor = 0;
+    const segments = [];
+    statuses.forEach((status) => {
+      const count = counts[status] || 0;
+      const start = cursor;
+      cursor += (count / total) * 100;
+      segments.push(`${statusMeta(status).color} ${start.toFixed(3)}% ${cursor.toFixed(3)}%`);
+    });
+
+    const legend = statuses
+      .map((status) => {
+        const count = counts[status] || 0;
+        const percent = Math.round((count / total) * 100);
+        const selected = state.filters.status === status;
+        const meta = statusMeta(status);
+        return `
+          <button
+            class="status-row ${selected ? "is-selected" : ""}"
+            type="button"
+            data-filter-status="${escapeAttr(status)}"
+            style="--status-color:${meta.color}"
+          >
+            <span class="status-swatch"></span>
+            <span class="status-name">${escapeHTML(status)}</span>
+            <span class="status-number">${count}</span>
+            <span class="status-percent">${percent}%</span>
+          </button>
+        `;
+      })
+      .join("");
+
+    elements.statusContent.innerHTML = `
+      <div class="status-donut" style="--donut:conic-gradient(${segments.join(",")})">
+        <div class="status-donut-center">
+          <strong>${total}</strong>
+          <span>当前范围项目</span>
+        </div>
+      </div>
+      <div class="status-legend">${legend}</div>
+    `;
+  }
+
+  function renderLevelPanel() {
+    const projects = filterProjects();
+    const levelCounts = {
+      L1: { total: 0, delayed: 0 },
+      L2: { total: 0, delayed: 0 },
+      L3: { total: 0, delayed: 0 },
+    };
+    let unclassifiedLevels = 0;
+    projects.forEach((project) => {
+      const level = rawValue(project, FIELD_ALIASES.level).toUpperCase();
+      if (Object.hasOwn(levelCounts, level)) {
+        levelCounts[level].total += 1;
+        if (project.status === "项目后延") {
+          levelCounts[level].delayed += 1;
+        }
+      } else {
+        unclassifiedLevels += 1;
+      }
+    });
+    const levelTotal =
+      levelCounts.L1.total + levelCounts.L2.total + levelCounts.L3.total;
+    const levelColors = {
+      L1: "var(--brand)",
+      L2: "var(--teal)",
+      L3: "var(--amber)",
+    };
+    let levelCursor = 0;
+    const levelSegments = Object.entries(levelCounts).map(([level, counts]) => {
+      const start = levelCursor;
+      levelCursor += levelTotal ? (counts.total / levelTotal) * 100 : 0;
+      return `${levelColors[level]} ${start.toFixed(3)}% ${levelCursor.toFixed(3)}%`;
+    });
+    const levelMaximum = Math.max(
+      ...Object.values(levelCounts).map((counts) => counts.total),
+      1
+    );
+    const levelMarkup = Object.entries(levelCounts)
+      .map(
+        ([level, counts]) => `
+          <button
+            class="level-compare-row ${
+              state.explorerLevel === level ? "is-selected" : ""
+            }"
+            type="button"
+            data-level-filter="${level}"
+            aria-label="查看 ${level} 项目"
+          >
+            <span class="level-code" style="--level-color:${levelColors[level]}">${level}</span>
+            <span class="level-row-meta">后延率 ${percentage(counts.delayed, counts.total)}</span>
+            <span class="level-tracks">
+              <span class="level-track">
+                <i style="--width:${Math.max((counts.total / levelMaximum) * 100, 3)}%;--level-color:${
+                levelColors[level]
+              }"></i>
+              </span>
+              <span class="level-track">
+                <i style="--width:${
+                  counts.delayed
+                    ? Math.max((counts.delayed / levelMaximum) * 100, 2)
+                    : 0
+                }%;--level-color:var(--amber)"></i>
+              </span>
+            </span>
+            <strong>${counts.total}</strong>
+            <em>${counts.delayed}</em>
+          </button>
+        `
+      )
+      .join("");
+
+    elements.levelContent.innerHTML = `
+      <div class="level-stack" style="--level-stack:linear-gradient(to right, ${levelSegments.join(
+        ","
+      )})"></div>
+      ${renderComparisonLegend()}
+      <div class="level-value-head">
+        <span>总数</span>
+        <span>后延</span>
+      </div>
+      <div class="level-comparison-list">${levelMarkup}</div>
+      ${
+        unclassifiedLevels
+          ? `<small class="level-note">另有 ${unclassifiedLevels} 个项目未分级</small>`
+          : ""
+      }
+    `;
+  }
+
+  function renderDeveloperPanel() {
+    const projects = filterProjects({ ignore: "developer" });
+    const entries = uniqueDeveloperNames()
+      .map((developer) => {
+        const developerProjects = projects.filter(
+          (project) => (project.developer || "未标注") === developer
+        );
+        return {
+          label: developer,
+          total: developerProjects.length,
+          delayed: developerProjects.filter((project) => project.status === "项目后延").length,
+        };
+      })
+      .filter((entry) => entry.total > 0);
+    const maximum = Math.max(...entries.map((entry) => entry.total), 1);
+
+    if (!entries.length) {
+      elements.developerContent.innerHTML = emptyPanel("当前筛选范围暂无项目");
+      return;
+    }
+
+    elements.developerContent.innerHTML =
+      renderComparisonLegend() +
+      `<div class="comparison-list">` +
+      entries
+        .map((entry) => {
+        const selected = state.filters.developer === entry.label;
+        return `
+          <button
+            class="comparison-row ${selected ? "is-selected" : ""}"
+            type="button"
+            data-filter-developer="${escapeAttr(entry.label)}"
+          >
+            <span class="comparison-label">
+              <span>${escapeHTML(entry.label)}</span>
+              <small>后延率 ${percentage(entry.delayed, entry.total)}</small>
+            </span>
+            <span class="comparison-values">
+              <strong>${entry.total}</strong>
+              <em>${entry.delayed}</em>
+            </span>
+            ${renderComparisonTracks(entry, maximum)}
+          </button>
+        `;
+      })
+        .join("") +
+      `</div>`;
+  }
+
+  function renderProductionPanel() {
+    const projects = filterProjects({ ignore: "production" });
+    const counts = countBy(projects, (project) => normalizeProduction(project.production));
+    const entries = Object.entries(counts).sort(sortCountDesc);
+    const maximum = entries[0]?.[1] || 1;
+
+    if (!entries.length) {
+      elements.productionContent.innerHTML = emptyPanel("当前筛选范围暂无项目");
+      return;
+    }
+
+    elements.productionContent.innerHTML = entries
+      .map(([production, count]) => {
+        const selected = state.filters.production === production;
+        return `
+          <button
+            class="production-item ${selected ? "is-selected" : ""}"
+            type="button"
+            data-filter-production="${escapeAttr(production)}"
+          >
+            <span class="production-name" title="${escapeAttr(production)}">${escapeHTML(
+              production
+            )}</span>
+            <span class="production-count">${count}</span>
+            <span class="production-bar">
+              <span style="--width:${Math.max((count / maximum) * 100, 3)}%"></span>
+            </span>
+          </button>
+        `;
+      })
+      .join("");
+  }
+
+  function renderPhasePanel() {
+    const projects = filterProjects();
+    const entries = STAGE_ORDER
+      .map((stage) => {
+        const stageProjects = projects.filter(
+          (project) => canonicalStage(project.stage) === stage
+        );
+        return {
+          label: stage,
+          total: stageProjects.length,
+          delayed: stageProjects.filter((project) => project.status === "项目后延").length,
+        };
+      })
+      .filter((entry) => entry.total > 0);
+    const maximum = Math.max(...entries.map((entry) => entry.total), 1);
+
+    if (!entries.length) {
+      elements.phaseContent.innerHTML = emptyPanel("当前筛选范围暂无项目");
+      return;
+    }
+
+    elements.phaseContent.innerHTML =
+      renderComparisonLegend() +
+      `<div class="comparison-list comparison-list-static">` +
+      entries
+        .map(
+          (entry) => `
+          <div class="comparison-row">
+            <span class="comparison-label">
+              <span>${escapeHTML(entry.label)}</span>
+              <small>后延率 ${percentage(entry.delayed, entry.total)}</small>
+            </span>
+            <span class="comparison-values">
+              <strong>${entry.total}</strong>
+              <em>${entry.delayed}</em>
+            </span>
+            ${renderComparisonTracks(entry, maximum)}
+          </div>
+        `
+      )
+        .join("") +
+      `</div>`;
+  }
+
+  function renderCategoryPanel() {
+    const projects = filterProjects();
+    const counts = countBy(projects, (project) => project.category || "未标注");
+    const entries = Object.entries(counts).sort(sortCountDesc);
+    if (!entries.length) {
+      elements.categoryContent.innerHTML = emptyPanel("当前筛选范围暂无项目");
+      return;
+    }
+
+    const leading = entries.slice(0, 7);
+    const remainingTotal = entries
+      .slice(7)
+      .reduce((total, [, count]) => total + count, 0);
+    const visibleEntries =
+      remainingTotal > 0
+        ? [...leading, ["其他品类", remainingTotal]]
+        : leading;
+    const maximum = visibleEntries[0]?.[1] || 1;
+    const total = projects.length;
+
+    elements.categoryContent.innerHTML = `
+      <div class="category-lead">
+        <div>
+          <span>项目最集中品类</span>
+          <strong>${escapeHTML(visibleEntries[0][0])}</strong>
+        </div>
+        <b>${percentage(visibleEntries[0][1], total)}</b>
+      </div>
+      <div class="category-list">
+        ${visibleEntries
+          .map(
+            ([category, count], index) => `
+              <div class="category-row">
+                <span class="category-rank">${String(index + 1).padStart(2, "0")}</span>
+                <span class="category-name">${escapeHTML(category)}</span>
+                <span class="category-track">
+                  <i style="--width:${Math.max((count / maximum) * 100, 3)}%"></i>
+                </span>
+                <strong>${count}</strong>
+                <small>${percentage(count, total)}</small>
+              </div>
+            `
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
+  function renderProjectExplorer() {
+    elements.projectDetailSearch.value = state.explorerQuery;
+    elements.projectDetailLevelFilter.value = state.explorerLevel;
+    const query = normalizeLabel(state.explorerQuery);
+    const levelFilter = state.explorerLevel.toUpperCase();
+    const projects = filterProjects()
+      .filter((project) => {
+        const level = rawValue(project, FIELD_ALIASES.level).toUpperCase();
+        if (levelFilter && level !== levelFilter) {
+          return false;
+        }
+        if (!query) {
+          return true;
+        }
+        return [
+          project.name,
+          project.id,
+          project.customer,
+          project.category,
+          project.developer,
+          projectSupervisor(project),
+        ].some((value) => normalizeLabel(value).includes(query));
+      })
+      .sort(compareProjectRisk);
+
+    if (
+      state.explorerProjectKey &&
+      !projects.some((project) => project.key === state.explorerProjectKey)
+    ) {
+      state.explorerProjectKey = "";
+    }
+    if (!state.explorerProjectKey && state.explorerLevel && projects.length) {
+      state.explorerProjectKey = projects[0].key;
+    }
+
+    elements.projectDetailList.innerHTML = projects.length
+      ? projects
+          .map((project) => {
+            const level = rawValue(project, FIELD_ALIASES.level) || "—";
+            const selected = project.key === state.explorerProjectKey;
+            const completed = isCompletionConfirmed(project);
+            return `
+              <button
+                class="project-detail-row ${selected ? "is-selected" : ""}"
+                type="button"
+                data-explorer-project="${escapeAttr(project.key)}"
+              >
+                <span class="project-detail-identity">
+                  <small>${escapeHTML(displayProjectId(project))} · ${escapeHTML(
+                    project.customer || "无客户代码"
+                  )}</small>
+                  <strong>${
+                    completed
+                      ? '<span class="project-completion-check"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg></span>'
+                      : ""
+                  }${escapeHTML(project.name)}</strong>
+                  <span>${escapeHTML(project.developer)} · ${escapeHTML(
+                    projectSupervisor(project)
+                  )}</span>
+                </span>
+                <span class="project-detail-tags">
+                  <span>${escapeHTML(canonicalStage(project.stage))}</span>
+                  <span>${escapeHTML(level)}</span>
+                  ${statusPill(project.status)}
+                </span>
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+              </button>
+            `;
+          })
+          .join("")
+      : `<p class="project-explorer-empty">没有匹配的项目</p>`;
+
+    const selectedProject = projects.find(
+      (project) => project.key === state.explorerProjectKey
+    );
+    if (!selectedProject) {
+      elements.projectInfoPreview.innerHTML = `
+        <div class="project-preview-empty">
+          <span class="project-preview-empty-icon">
+            <svg class="icon" aria-hidden="true"><use href="#icon-project"></use></svg>
+          </span>
+          <strong>选择一个项目查看信息</strong>
+          <p>列表共 ${projects.length} 个项目，可按名称、NPI、客户和等级筛选。</p>
+        </div>
+      `;
+      return;
+    }
+
+    const forecast = formatDate(rawValue(selectedProject, FIELD_ALIASES.forecastDate)) || "待补充";
+    const commitment =
+      formatDate(rawValue(selectedProject, FIELD_ALIASES.committedDate)) || "待补充";
+    const remainingDays =
+      rawValue(selectedProject, FIELD_ALIASES.remainingManagementDays) || "—";
+    const actualCompletion = evaluateActualCompletionDate(
+      rawValue(selectedProject, FIELD_ALIASES.actualProjectDate)
+    );
+    const issue =
+      rawValue(selectedProject, FIELD_ALIASES.issue).split(/\r?\n/)[0] || "本期无后延问题";
+    elements.projectInfoPreview.innerHTML = `
+      <div class="project-preview-title">
+        <div>
+          <span>${escapeHTML(displayProjectId(selectedProject))}</span>
+          <h4>${
+            isCompletionConfirmed(selectedProject)
+              ? '<span class="project-completion-check"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg></span>'
+              : ""
+          }${escapeHTML(selectedProject.name)}</h4>
+        </div>
+        ${statusPill(selectedProject.status)}
+      </div>
+      <div class="project-preview-tags">
+        <span>${escapeHTML(selectedProject.developer)}</span>
+        <span>${escapeHTML(projectSupervisor(selectedProject))}</span>
+        <span>${escapeHTML(canonicalStage(selectedProject.stage))}</span>
+        <span>${escapeHTML(rawValue(selectedProject, FIELD_ALIASES.level) || "—")}</span>
+      </div>
+      <dl class="project-preview-facts">
+        <div><dt>客户代码</dt><dd>${escapeHTML(selectedProject.customer || "—")}</dd></div>
+        <div><dt>项目品类</dt><dd>${escapeHTML(selectedProject.category)}</dd></div>
+        <div><dt>承诺完成</dt><dd>${escapeHTML(commitment)}</dd></div>
+        <div><dt>本周预测</dt><dd>${escapeHTML(forecast)}</dd></div>
+        <div><dt>实际完成</dt><dd class="${
+          actualCompletion.status === "invalid" ? "data-value-warning" : ""
+        }" title="${escapeAttr(actualCompletion.raw)}">${escapeHTML(
+          actualCompletion.display
+        )}</dd></div>
+        <div><dt>剩余管理天数</dt><dd>${escapeHTML(remainingDays)}</dd></div>
+        <div><dt>NPI 专员</dt><dd>${escapeHTML(
+          rawValue(selectedProject, FIELD_ALIASES.specialist) || "—"
+        )}</dd></div>
+      </dl>
+      <div class="project-preview-risk">
+        <span>当前后延问题</span>
+        <p>${escapeHTML(issue)}</p>
+      </div>
+      <button
+        class="button button-primary project-preview-open"
+        type="button"
+        data-open-project="${escapeAttr(selectedProject.key)}"
+        data-project-return="archives"
+      >
+        查看完整项目周报
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+      </button>
+    `;
+  }
+
+  function renderComparisonLegend() {
+    return `
+      <div class="comparison-legend">
+        <span><i class="legend-dot legend-total"></i>项目总数</span>
+        <span><i class="legend-dot legend-delayed"></i>项目后延</span>
+      </div>
+    `;
+  }
+
+  function renderComparisonTracks(entry, maximum) {
+    return `
+      <span class="comparison-tracks">
+        <span class="comparison-track">
+          <i class="comparison-fill comparison-fill-total" style="--width:${Math.max(
+            (entry.total / maximum) * 100,
+            2
+          )}%"></i>
+        </span>
+        <span class="comparison-track">
+          <i class="comparison-fill comparison-fill-delayed" style="--width:${
+            entry.delayed ? Math.max((entry.delayed / maximum) * 100, 2) : 0
+          }%"></i>
+        </span>
+      </span>
+    `;
+  }
+
+  function percentage(value, total) {
+    if (!total) {
+      return "0%";
+    }
+    return `${Math.round((value / total) * 100)}%`;
+  }
+
+  function renderProjectTable() {
+    const filtered = filterProjects();
+    const source = filtered.length || hasActiveFilters() ? filtered : state.data.projects;
+    const projects = [...source].sort(compareProjectRisk).slice(0, 9);
+
+    elements.projectListCaption.textContent = hasActiveFilters()
+      ? `${filtered.length} 个匹配项目 · 按风险排序展示前 ${Math.min(filtered.length, 9)} 项`
+      : "按项目风险与预测变化排序 · 展示前 9 项";
+
+    if (!projects.length) {
+      elements.projectTableBody.innerHTML = `
+        <tr>
+          <td colspan="7" class="empty-table">当前筛选条件下没有匹配项目</td>
+        </tr>
+      `;
+      return;
+    }
+
+    elements.projectTableBody.innerHTML = projects
+      .map(
+        (project) => `
+          <tr data-open-project="${escapeAttr(project.key)}" tabindex="0">
+            <td>
+              <span class="project-name-cell">
+                <strong title="${escapeAttr(project.name)}">${escapeHTML(project.name)}</strong>
+                <small>${escapeHTML(displayProjectId(project))}${
+                  project.customer ? ` · ${escapeHTML(project.customer)}` : ""
+                }</small>
+              </span>
+            </td>
+            <td>${escapeHTML(project.developer || "未标注")}</td>
+            <td>${escapeHTML(normalizeProduction(project.production))}</td>
+            <td>${escapeHTML(canonicalStage(project.stage))}</td>
+            <td>${statusPill(project.status)}</td>
+            <td>${escapeHTML(formatDate(rawValue(project, FIELD_ALIASES.forecastDate)) || "待补充")}</td>
+            <td>
+              <span class="row-action">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+              </span>
+            </td>
+          </tr>
+        `
+      )
+      .join("");
+  }
+
+  function renderArchiveSelector() {
+    const officeProjects = state.data.projects.filter(
+      (project) => (project.developer || "未标注") === state.archiveOffice
+    );
+    const supervisorCounts = countBy(
+      officeProjects,
+      (project) => projectSupervisor(project)
+    );
+    const supervisors = Object.entries(supervisorCounts).sort(
+      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN")
+    );
+    if (state.archiveSupervisor && !supervisorCounts[state.archiveSupervisor]) {
+      state.archiveSupervisor = "";
+    }
+    elements.archiveSelect.innerHTML =
+      `<option value="">全部项目主管（${officeProjects.length} 个项目）</option>` +
+      supervisors
+        .map(
+          ([supervisor, count]) => `
+            <option value="${escapeAttr(supervisor)}" ${
+              supervisor === state.archiveSupervisor ? "selected" : ""
+            }>
+              ${escapeHTML(supervisor)}（${count} 个项目）
+            </option>
+          `
+        )
+        .join("");
+    elements.archiveSelect.value = state.archiveSupervisor;
+  }
+
+  function renderArchiveDirectory() {
+    const office = state.archiveOffice;
+    const allOfficeProjects = state.data.projects
+      .filter((project) => (project.developer || "未标注") === office)
+      .sort(compareProjectRisk);
+    const supervisorCounts = countBy(allOfficeProjects, (project) =>
+      projectSupervisor(project)
+    );
+    const supervisors = Object.entries(supervisorCounts).sort(
+      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN")
+    );
+    const projects = allOfficeProjects.filter(
+      (project) =>
+        !state.archiveSupervisor ||
+        projectSupervisor(project) === state.archiveSupervisor
+    );
+    const statusCounts = countBy(projects, (project) => project.status || "状态未标注");
+    const delayed = statusCounts["项目后延"] || 0;
+    const normal = statusCounts["正常推进"] || 0;
+    const paused = statusCounts["项目暂停"] || 0;
+    const statusLine = orderedStatuses(Object.keys(statusCounts))
+      .map(
+        (status) => `
+          <span class="mini-status" style="--dot-color:${statusMeta(status).dot}">
+            ${escapeHTML(status)} ${statusCounts[status]}
+          </span>
+        `
+      )
+      .join("");
+    const taskColumns = orderedStatuses(Object.keys(statusCounts))
+      .map((status) => {
+        const columnProjects = projects.filter(
+          (project) => (project.status || "状态未标注") === status
+        );
+        const meta = statusMeta(status);
+        return `
+          <section class="task-column" style="--task-color:${meta.dot};--task-soft:${meta.bg}">
+            <header class="task-column-head">
+              <span><i></i>${escapeHTML(status)}</span>
+              <strong>${columnProjects.length}</strong>
+            </header>
+            <div class="task-column-list">
+              ${columnProjects.map((project) => renderProjectOverviewCard(project)).join("")}
+            </div>
+          </section>
+        `;
+      })
+      .join("");
+
+    elements.archiveDirectory.innerHTML = `
+      <div class="detail-return-bar office-return-bar">
+        <button class="detail-return-button" type="button" data-return-office-list>
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+          返回开发处
+        </button>
+        <span>${escapeHTML(office)} · 项目任务看板</span>
+      </div>
+      <section class="office-project-overview">
+        <header class="office-overview-head">
+          <div class="office-overview-topline">
+            <div class="office-overview-title">
+              <span class="office-overview-icon">
+                <svg class="icon" aria-hidden="true"><use href="#icon-people"></use></svg>
+              </span>
+              <div>
+                <p class="section-kicker">OFFICE PROJECT OVERVIEW</p>
+                <h3>${escapeHTML(office)}</h3>
+                <p>项目主管：${escapeHTML(
+                  state.archiveSupervisor || "全部"
+                )} · 共 ${projects.length} 个项目，点击任一项目查看明细。</p>
+              </div>
+            </div>
+            <div class="office-master-filter">
+              <label for="office-supervisor-filter">项目主管筛选</label>
+              <div class="select-wrap">
+                <select id="office-supervisor-filter">
+                  <option value="">全部项目主管（${allOfficeProjects.length} 个项目）</option>
+                  ${supervisors
+                    .map(
+                      ([supervisor, count]) => `
+                        <option value="${escapeAttr(supervisor)}" ${
+                          supervisor === state.archiveSupervisor ? "selected" : ""
+                        }>
+                          ${escapeHTML(supervisor)}（${count} 个项目）
+                        </option>
+                      `
+                    )
+                    .join("")}
+                </select>
+                <svg class="icon select-chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+              </div>
+            </div>
+          </div>
+          <div class="office-overview-stats">
+            <div><span>项目总数</span><strong>${projects.length}</strong></div>
+            <div><span>正常推进</span><strong>${normal}</strong></div>
+            <div><span>项目后延</span><strong>${delayed}</strong></div>
+            <div><span>项目暂停</span><strong>${paused}</strong></div>
+          </div>
+          <div class="office-statuses">${statusLine}</div>
+        </header>
+
+        <div class="task-board">${taskColumns}</div>
+      </section>
+    `;
+  }
+
+  function renderProjectOverviewCard(project, options = {}) {
+    const issue = rawValue(project, FIELD_ALIASES.issue).replace(/\s+/g, " ").trim();
+    const redPreview = wpsRedPreview(project);
+    const forecast = formatDate(rawValue(project, FIELD_ALIASES.forecastDate)) || "待补充";
+    const smallProjects = rawValue(project, FIELD_ALIASES.smallProjectCount);
+    const npiName = rawValue(project, FIELD_ALIASES.specialist) || "未标注";
+    const watched = isWatched(project);
+    const completionConfirmed = isCompletionConfirmed(project);
+    return `
+      <button class="project-overview-card ${watched ? "is-watched" : ""} ${
+        completionConfirmed ? "is-completion-confirmed" : ""
+      }" type="button" data-open-project="${escapeAttr(
+        project.key
+      )}" data-project-return="${escapeAttr(options.returnPage || "archives")}" style="--project-status-accent:${
+        statusMeta(project.status).color
+      }">
+        <span class="project-overview-top">
+          <span class="project-overview-idline">
+            <span class="project-overview-code">${escapeHTML(displayProjectId(project))}</span>
+            <span class="project-npi-name">
+              <svg class="icon" aria-hidden="true"><use href="#icon-people"></use></svg>
+              NPI · ${escapeHTML(npiName)}
+            </span>
+            ${
+              watched
+                ? '<span class="watch-card-badge"><svg class="icon" aria-hidden="true"><use href="#icon-star"></use></svg>关注</span>'
+                : ""
+            }
+          </span>
+          <span class="project-overview-state">
+            ${
+              completionConfirmed
+                ? '<span class="completion-badge"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>已完成确认</span>'
+                : ""
+            }
+            ${statusPill(project.status)}
+          </span>
+        </span>
+        <strong class="project-overview-name">${
+          completionConfirmed
+            ? '<span class="project-completion-check"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg></span>'
+            : ""
+        }${escapeHTML(project.name)}</strong>
+        <span class="project-overview-tags">
+          <span>${escapeHTML(canonicalStage(project.stage))}</span>
+          <span>${escapeHTML(project.category || "未标注")}</span>
+          ${project.customer ? `<span>${escapeHTML(project.customer)}</span>` : ""}
+          ${smallProjects ? `<span>${escapeHTML(smallProjects)} 个小项目</span>` : ""}
+        </span>
+        <span class="project-overview-foot">
+          <span>预测完成 <strong>${escapeHTML(forecast)}</strong></span>
+          <span class="project-overview-arrow">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+          </span>
+        </span>
+        ${
+          redPreview
+            ? `<span class="project-overview-issue is-wps-red" title="WPS 标红 · ${escapeAttr(
+                redPreview.label
+              )}">${redPreview.html}</span>`
+            : issue
+              ? `<span class="project-overview-issue">${escapeHTML(
+                  issue.length > 58 ? `${issue.slice(0, 58)}…` : issue
+                )}</span>`
+              : ""
+        }
+      </button>
+    `;
+  }
+
+  function renderArchive() {
+    const selected = state.data.projects.find(
+      (project) => project.key === state.selectedProjectKey
+    );
+    const hasSelection = Boolean(selected);
+    const hasOffice = Boolean(state.archiveOffice);
+    const isExpandedMode = hasOffice;
+    elements.archiveLayout.classList.toggle("is-detail", isExpandedMode);
+    elements.officeFilterPanel.hidden = isExpandedMode;
+    elements.archiveSelectorPanel.hidden = !hasOffice;
+    elements.archiveDirectory.hidden = hasSelection;
+    elements.archiveDetail.hidden = !hasSelection;
+    elements.archiveClear.hidden = !hasOffice;
+    elements.officeOverviewBack.hidden = !hasSelection;
+
+    renderOverview();
+    if (!hasOffice) {
+      elements.archiveSelectorPanel.hidden = true;
+      elements.archiveDetail.hidden = true;
+      elements.archiveDirectory.hidden = false;
+      elements.archiveDirectory.innerHTML = renderOfficeLanding();
+      return;
+    }
+    if (!hasSelection) {
+      renderArchiveDirectory();
+      return;
+    }
+
+    renderArchiveDetail(selected);
+  }
+
+  function renderOfficeLanding() {
+    const projects = state.data.projects;
+    const statusCounts = countBy(projects, (project) => project.status || "状态未标注");
+    return `
+      <section class="office-landing-card">
+        <div class="office-landing-head">
+          <span class="office-landing-icon">
+            <svg class="icon" aria-hidden="true"><use href="#icon-grid"></use></svg>
+          </span>
+          <div>
+            <p class="section-kicker">PROJECT PROGRESS BOARD</p>
+            <h2>开发处项目进度看板</h2>
+            <p>从左侧选择开发处，查看任务看板、指标汇总和项目明细。</p>
+          </div>
+        </div>
+        <div class="office-landing-stats">
+          <div><span>全部项目</span><strong>${projects.length}</strong></div>
+          <div><span>正常推进</span><strong>${statusCounts["正常推进"] || 0}</strong></div>
+          <div><span>项目后延</span><strong>${statusCounts["项目后延"] || 0}</strong></div>
+          <div><span>项目暂停</span><strong>${statusCounts["项目暂停"] || 0}</strong></div>
+        </div>
+        <div class="office-landing-guide">
+          <span><i>1</i> 选择开发处</span>
+          <span><i>2</i> 筛选项目主管</span>
+          <span><i>3</i> 点击项目查看明细</span>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderWatchlist() {
+    const projects = state.data.projects
+      .filter((project) => isWatched(project))
+      .sort((a, b) => {
+        const aTime = state.watchedProjects[projectIdentity(a)]?.addedAt || "";
+        const bTime = state.watchedProjects[projectIdentity(b)]?.addedAt || "";
+        return bTime.localeCompare(aTime);
+      });
+    const statusCounts = countBy(projects, (project) => project.status || "状态未标注");
+    const offices = uniqueSorted(projects.map((project) => project.developer || "未标注"));
+
+    elements.watchNavCount.textContent = String(projects.length);
+    elements.watchNavCount.hidden = projects.length === 0;
+    elements.watchSummary.innerHTML = `
+      <div class="watch-stat-summary">
+        <strong>${projects.length}</strong>
+        <span>个关注项目</span>
+      </div>
+      <div class="watch-summary-grid">
+        <div><span>涉及开发处</span><strong>${offices.length}</strong></div>
+        <div><span>项目后延</span><strong>${statusCounts["项目后延"] || 0}</strong></div>
+        <div><span>项目暂停</span><strong>${statusCounts["项目暂停"] || 0}</strong></div>
+      </div>
+    `;
+
+    if (!projects.length) {
+      elements.watchlistContent.innerHTML = `
+        <section class="watchlist-empty">
+          <span class="watchlist-empty-icon">
+            <svg class="icon" aria-hidden="true"><use href="#icon-star"></use></svg>
+          </span>
+          <p class="section-kicker">WATCHLIST</p>
+          <h2>暂无关注项目</h2>
+          <p>打开有问题的项目明细，点击“高亮关注”，项目就会集中显示在这里。</p>
+        </section>
+      `;
+      return;
+    }
+
+    elements.watchlistContent.innerHTML = `
+      <section class="watchlist-hero">
+        <div>
+          <p class="section-kicker">WATCHLIST OVERVIEW</p>
+          <h2>关注项目</h2>
+          <p>集中查看已判断为有问题或需要持续跟进的项目。</p>
+        </div>
+        <strong>${projects.length}</strong>
+      </section>
+      <div class="watchlist-grid">
+        ${projects
+          .map((project) =>
+            renderProjectOverviewCard(project, { returnPage: "watchlist" })
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
+  function renderArchiveDetail(project) {
+    const developerPeers = state.data.projects.filter((candidate) => {
+      return (
+        candidate.developer === project.developer &&
+        (!state.archiveSupervisor ||
+          projectSupervisor(candidate) === state.archiveSupervisor)
+      );
+    });
+    const peerIndex = developerPeers.findIndex((candidate) => candidate.key === project.key);
+    const previous = developerPeers[(peerIndex - 1 + developerPeers.length) % developerPeers.length];
+    const next = developerPeers[(peerIndex + 1) % developerPeers.length];
+    const delayDays = project.delayDays;
+    const riskFields = riskManagementFields(project);
+    const newRiskLines = newLinesFor(project, "risk");
+    const projectIsWatched = isWatched(project);
+    const completionConfirmed = isCompletionConfirmed(project);
+    const actualCompletion = evaluateActualCompletionDate(
+      rawValue(project, FIELD_ALIASES.actualProjectDate)
+    );
+    const remainingManagementDays = rawValue(
+      project,
+      FIELD_ALIASES.remainingManagementDays
+    );
+    const remainingManagementNumber = Number(remainingManagementDays);
+    const hasRemainingManagementDays =
+      remainingManagementDays !== "" && Number.isFinite(remainingManagementNumber);
+    const level = [
+      rawValue(project, FIELD_ALIASES.level),
+      rawValue(project, FIELD_ALIASES.grade),
+    ]
+      .filter(Boolean)
+      .join(" / ");
+    const projectFacts = [
+      ["项目阶段", canonicalStage(project.stage)],
+      ["项目品类", project.category || "未标注"],
+      ["客户代码", project.customer || "未标注"],
+      ["项目等级", level || "未标注"],
+      ["NPI 专员", rawValue(project, FIELD_ALIASES.specialist) || "待补充"],
+      ["项目主管", projectSupervisor(project)],
+      ["开发处", project.developer || "未标注"],
+      ["生产处", normalizeProduction(project.production)],
+    ];
+    const timeline = [
+      {
+        label: "立项",
+        value: rawValue(project, FIELD_ALIASES.launchDate),
+      },
+      {
+        label: "客户要求",
+        value: rawValue(project, FIELD_ALIASES.customerDue),
+      },
+      {
+        label: "承诺完成",
+        value: rawValue(project, FIELD_ALIASES.committedDate),
+        key: true,
+      },
+      {
+        label: "本周预测",
+        value: rawValue(project, FIELD_ALIASES.forecastDate),
+        delay: Number.isFinite(delayDays) && delayDays > 0,
+        key: true,
+      },
+      {
+        label: "实际完成",
+        value: actualCompletion.raw,
+        display: actualCompletion.display,
+        invalid: actualCompletion.status === "invalid",
+      },
+    ];
+
+    elements.archiveDetail.innerHTML = `
+      <div class="dossier-detail-shell">
+      <div class="dossier-sticky-head">
+        <div class="detail-return-bar">
+          <button class="detail-return-button" type="button" data-return-office-overview>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+            ${state.detailReturnPage === "watchlist" ? "返回关注项目" : "返回项目总览"}
+          </button>
+          <button class="watch-toggle ${projectIsWatched ? "is-watched" : ""}" type="button" data-watch-project>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-star"></use></svg>
+            ${projectIsWatched ? "已高亮关注" : "高亮关注"}
+          </button>
+          ${
+            completionConfirmed
+              ? '<button class="completion-toggle is-confirmed" type="button" data-confirm-completion data-completion-action="undo"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-close"></use></svg>撤销完成</button>'
+              : '<button class="completion-toggle" type="button" data-confirm-completion><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-check"></use></svg>确认完成</button>'
+          }
+          <span>${escapeHTML(project.developer)} · ${escapeHTML(
+            state.archiveSupervisor || "全部项目主管"
+          )}</span>
+        </div>
+        <article class="dossier-hero">
+        <div class="dossier-topline">
+          <span class="dossier-code">${escapeHTML(displayProjectId(project))} / ${escapeHTML(
+            project.developer
+          )}</span>
+          <span class="dossier-status-group">
+            ${
+              completionConfirmed
+                ? '<span class="completion-badge"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>已完成确认</span>'
+                : ""
+            }
+            ${statusPill(project.status)}
+          </span>
+        </div>
+        <h3>
+          ${
+            completionConfirmed
+              ? '<span class="project-completion-check"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg></span>'
+              : ""
+          }
+          <span>${escapeHTML(project.name)}</span>
+        </h3>
+        <div class="dossier-subline">
+          <span>${escapeHTML(project.category || "项目品类未标注")}</span>
+          <span>${escapeHTML(canonicalStage(project.stage))}</span>
+          <span>${escapeHTML(normalizeProduction(project.production))}</span>
+        </div>
+        <div class="dossier-actions">
+          <button class="dossier-action" type="button" data-open-project="${escapeAttr(
+            previous.key
+          )}" data-project-return="${escapeAttr(state.detailReturnPage)}">上一项目</button>
+          <button class="dossier-action" type="button" data-open-project="${escapeAttr(
+            next.key
+          )}" data-project-return="${escapeAttr(state.detailReturnPage)}">下一项目</button>
+        </div>
+        </article>
+      </div>
+
+      <div class="dossier-scroll-content">
+      <div class="facts-grid">
+        ${projectFacts
+          .map(
+            ([label, value]) => `
+              <div class="fact-item">
+                <span>${escapeHTML(label)}</span>
+                <strong title="${escapeAttr(value)}">${escapeHTML(value)}</strong>
+              </div>
+            `
+          )
+          .join("")}
+      </div>
+
+      <section class="panel timeline-panel">
+        <div class="panel-heading">
+          <div class="panel-title-wrap">
+            <span class="panel-icon">
+              <svg class="icon" aria-hidden="true"><use href="#icon-layers"></use></svg>
+            </span>
+            <div>
+              <p class="panel-index">DELIVERY TIMELINE</p>
+              <h3>关键节点</h3>
+            </div>
+          </div>
+          <div class="timeline-head-actions">
+            ${
+              actualCompletion.status === "invalid"
+                ? `<span class="data-quality-alert" role="alert" title="WPS 原值：${escapeAttr(
+                    actualCompletion.raw
+                  )}">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg>
+                    实际完成日期异常
+                  </span>`
+                : ""
+            }
+            <span class="management-days ${
+              hasRemainingManagementDays && remainingManagementNumber < 0
+                ? "is-overdue"
+                : ""
+            }">
+              <span>剩余管理天数</span>
+              <strong>${escapeHTML(
+                hasRemainingManagementDays
+                  ? String(remainingManagementNumber)
+                  : remainingManagementDays || "—"
+              )}</strong>
+              <em>天</em>
+            </span>
+            <span class="panel-hint">${escapeHTML(delayText(delayDays))}</span>
+          </div>
+        </div>
+        <div class="timeline">
+          ${timeline
+            .map(
+              (item) => `
+                <div class="timeline-item ${item.key ? "is-key" : ""} ${
+                  item.delay ? "is-delay" : ""
+                }">
+                  <span>${escapeHTML(item.label)}</span>
+                  <strong class="${item.invalid ? "is-invalid" : ""}">${escapeHTML(
+                    item.display ?? (formatDate(item.value) || "待补充")
+                  )}</strong>
+                </div>
+              `
+            )
+            .join("")}
+        </div>
+        ${
+          actualCompletion.status === "invalid"
+            ? `<div class="completion-date-warning" role="alert">
+                <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg>
+                <span>WPS「实际完成项目时间」的数据无法识别，请检查原值：<strong>${escapeHTML(
+                  actualCompletion.raw
+                )}</strong></span>
+              </div>`
+            : ""
+        }
+      </section>
+
+      <div class="dossier-parallel-grid">
+        <section class="panel risk-panel">
+          <div class="panel-heading">
+            <div class="panel-title-wrap">
+              <span class="panel-icon">
+                <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg>
+              </span>
+              <div>
+                <p class="panel-index">PROJECT RISK</p>
+                <h3>风险管理</h3>
+              </div>
+            </div>
+            <div class="panel-heading-actions">
+              ${newRiskLines.size ? '<span class="new-section-badge">含新增</span>' : ""}
+              ${statusPill(project.status)}
+              <span class="source-lock-badge">
+                <svg class="icon" aria-hidden="true"><use href="#icon-link"></use></svg>
+                WPS 数据
+              </span>
+            </div>
+          </div>
+          <div class="editable-content" data-edit-content="risk">
+            <div class="risk-management-grid">
+              ${riskFields
+                .map(([label, value]) => {
+                  const itemIsNew = value
+                    .split(/\r?\n/)
+                    .some((line) => newRiskLines.has(normalizeContentLine(line)));
+                  return `
+                    <div class="risk-management-item ${
+                      itemIsNew ? "is-new-group" : ""
+                    }">
+                      <span>${escapeHTML(label)}</span>
+                      <p>${renderSourceHighlightedLines(
+                        project,
+                        label,
+                        value,
+                        newRiskLines
+                      )}</p>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          </div>
+        </section>
+        ${renderCoordinationPanel(project)}
+      </div>
+
+      <div class="dossier-sections">
+        ${renderFieldGroups(project)}
+      </div>
+      </div>
+      </div>
+    `;
+  }
+
+  function renderFieldGroups(project) {
+    const grouped = new Map();
+    Object.entries(project.raw || {}).forEach(([label, value]) => {
+      const safeValue = valueToText(value);
+      if (!safeValue) {
+        return;
+      }
+      const sourceSection = state.data.fieldSections?.[label] || "项目周报";
+      const section =
+        sourceSection === "项目完成节点管理"
+          ? "项目基本信息"
+          : sourceSection;
+      if (
+        label === "后延问题" ||
+        section === "协调事项" ||
+        section === "风险管理" ||
+        section === "试制" ||
+        section === "项目状态" ||
+        section === "特殊周期项目" ||
+        section === "延期责任管理" ||
+        section === "设计定型评审会议管理"
+      ) {
+        return;
+      }
+      if (!grouped.has(section)) {
+        grouped.set(section, []);
+      }
+      grouped
+        .get(section)
+        .push([label, label === "项目阶段" ? canonicalStage(safeValue) : safeValue]);
+    });
+
+    const sections = [...new Set([...grouped.keys(), "延期责任管理"])].sort((a, b) => {
+      const aIndex = SECTION_ORDER.indexOf(a);
+      const bIndex = SECTION_ORDER.indexOf(b);
+      return (aIndex === -1 ? 99 : aIndex) - (bIndex === -1 ? 99 : bIndex);
+    });
+
+    return sections
+      .map((section) => {
+        if (section === "延期责任管理") {
+          return renderDelayResponsibilityFieldGroup(project);
+        }
+        const fields = grouped.get(section);
+        return `
+          <details class="field-group" open>
+            <summary>
+              <span>${escapeHTML(section)}</span>
+              <span class="summary-hint">${fields.length} 个字段</span>
+            </summary>
+            <div class="field-grid">
+              ${fields
+                .map(([label, value]) => {
+                  const wide = value.length > 80 || value.includes("\n");
+                  return `
+                    <div class="field-item ${wide ? "is-wide" : ""}">
+                      <span class="field-label">${escapeHTML(label)}</span>
+                      <span class="field-value">${escapeHTML(value)}</span>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+          </details>
+        `;
+      })
+      .join("");
+  }
+
+  function renderDelayResponsibilityFieldGroup(project) {
+    const sourceFields = project.sourceFields || {};
+    const sourceEntries = Object.entries(sourceFields);
+    const findField = (label, requiredSection = "") => {
+      return (
+        sourceEntries.find(([, field]) => {
+          return (
+            normalizeLabel(field.label) === normalizeLabel(label) &&
+            (!requiredSection || field.section === requiredSection)
+          );
+        }) || null
+      );
+    };
+    const fieldSpecs = [
+      ["后延问题", ""],
+      ["责任部门", "延期责任管理"],
+      ["责任人", "延期责任管理"],
+      ["责任分类/现象", "延期责任管理"],
+    ];
+    const fields = fieldSpecs.map(([label, requiredSection]) => {
+      const sourceEntry = findField(label, requiredSection);
+      return [
+        sourceEntry?.[1]?.label || label,
+        valueToText(sourceEntry?.[1]?.value),
+        sourceEntry?.[0] || "",
+      ];
+    });
+    return `
+      <details class="field-group delay-responsibility-group" open>
+        <summary>
+          <span>延期责任管理</span>
+          <span class="summary-hint">锁定周报原始字段 · ${fields.length} 个字段</span>
+        </summary>
+        <div class="field-grid delay-source-grid">
+          ${fields
+            .map(
+              ([label, value, column]) => `
+                <div class="field-item" data-source-column="${escapeAttr(column)}">
+                  <span class="field-label">${escapeHTML(label)}</span>
+                  <span class="field-value ${value ? "" : "is-empty"}">${escapeHTML(
+                    value || "未填写"
+                  )}</span>
+                </div>
+              `
+            )
+            .join("")}
+        </div>
+      </details>
+    `;
+  }
+
+  function renderCoordinationPanel(project) {
+    const coordinationFields = Object.entries(project.raw || {}).filter(([label, value]) => {
+      return (
+        state.data.fieldSections?.[label] === "协调事项" && valueToText(value).trim()
+      );
+    });
+    const manualCoordination = getManualEdit(project, "coordination");
+    const coordinationText = coordinationTextForProject(project);
+    const newCoordinationLines = newLinesFor(project, "coordination");
+
+    return `
+      <section class="panel coordination-panel">
+        <div class="panel-heading">
+          <div class="panel-title-wrap">
+            <span class="panel-icon">
+              <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+            </span>
+            <div>
+              <p class="panel-index">COORDINATION</p>
+              <h3>协调事项</h3>
+            </div>
+          </div>
+          <div class="panel-heading-actions">
+            ${
+              newCoordinationLines.size
+                ? '<span class="new-section-badge">含新增</span>'
+                : ""
+            }
+            ${renderEditButton(project, "coordination")}
+          </div>
+        </div>
+        <div class="editable-content" data-edit-content="coordination">
+          ${
+            manualCoordination !== undefined
+              ? `<div class="coordination-list">
+                  <div class="coordination-item ${
+                    coordinationText
+                      .split(/\r?\n/)
+                      .some((line) =>
+                        newCoordinationLines.has(normalizeContentLine(line))
+                      )
+                      ? "is-new-group"
+                      : ""
+                  }">
+                    <span>任务</span>
+                    <p>${renderHighlightedLines(
+                      coordinationText,
+                      newCoordinationLines
+                    )}</p>
+                  </div>
+                </div>`
+              : coordinationFields.length
+                ? `<div class="coordination-list">
+                    ${coordinationFields
+                      .map(
+                        ([label, value]) => {
+                          const text = valueToText(value);
+                          const itemIsNew = text
+                            .split(/\r?\n/)
+                            .some((line) =>
+                              newCoordinationLines.has(normalizeContentLine(line))
+                            );
+                          return `
+                            <div class="coordination-item ${
+                              itemIsNew ? "is-new-group" : ""
+                            }">
+                              <span>${escapeHTML(label)}</span>
+                              <p>${renderSourceHighlightedLines(
+                                project,
+                                label,
+                                text,
+                                newCoordinationLines
+                              )}</p>
+                            </div>
+                          `;
+                        }
+                      )
+                      .join("")}
+                  </div>`
+                : '<p class="empty-risk">本期周报未记录协调事项。</p>'
+          }
+        </div>
+      </section>
+    `;
+  }
+
+  function renderEditButton(project, section) {
+    const edited = getManualEdit(project, section) !== undefined;
+    return `
+      <button
+        class="panel-edit-button ${edited ? "is-edited" : ""}"
+        type="button"
+        data-edit-section="${escapeAttr(section)}"
+        title="${edited ? "已在本站编辑" : "编辑"}"
+      >
+        <svg class="icon" aria-hidden="true"><use href="#icon-edit"></use></svg>
+        编辑
+      </button>
+    `;
+  }
+
+  function loadManualEdits() {
+    try {
+      const parsed = JSON.parse(window.localStorage.getItem(EDITS_STORAGE_KEY) || "{}");
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch (error) {
+      console.warn("Manual edits could not be loaded.", error);
+      return {};
+    }
+  }
+
+  function projectIdentity(project) {
+    return [
+      project.divisionKey || state.activeDivisionKey || "",
+      project.id || "",
+      project.name || "",
+      project.customer || "",
+      project.developer || "",
+    ].join("::");
+  }
+
+  function legacyProjectIdentity(project) {
+    return [project.id || "", project.name || "", project.customer || "", project.developer || ""].join(
+      "::"
+    );
+  }
+
+  function getManualEdit(project, section) {
+    const edits =
+      state.manualEdits?.[projectIdentity(project)] ||
+      state.manualEdits?.[legacyProjectIdentity(project)];
+    return edits && typeof edits[section] === "string" ? edits[section] : undefined;
+  }
+
+  function setManualEdit(project, section, value) {
+    const identity = projectIdentity(project);
+    if (!state.manualEdits[identity]) {
+      state.manualEdits[identity] = {};
+    }
+    state.manualEdits[identity][section] = value;
+    window.localStorage.setItem(EDITS_STORAGE_KEY, JSON.stringify(state.manualEdits));
+  }
+
+  function riskTextForProject(project) {
+    const manual = getManualEdit(project, "risk");
+    return manual !== undefined
+      ? manual
+      : riskManagementFields(project)
+          .filter(([, value]) => value.trim())
+          .map(([label, value]) => `${label}：${value}`)
+          .join("\n\n");
+  }
+
+  function riskManagementFields(project) {
+    const sourceRiskFields = Object.values(project.sourceFields || {}).filter(
+      (field) => field?.section === "风险管理"
+    );
+    const hasSourceRiskFields = sourceRiskFields.length > 0;
+    const values = new Map(
+      sourceRiskFields.map((field) => [
+        normalizeLabel(field.label),
+        valueToText(field.value),
+      ])
+    );
+    return RISK_FIELD_ORDER.map((label) => [
+      label,
+      values.get(normalizeLabel(label)) ||
+        (hasSourceRiskFields ? "" : rawValue(project, [label])),
+    ]);
+  }
+
+  function coordinationTextForProject(project) {
+    const manual = getManualEdit(project, "coordination");
+    if (manual !== undefined) {
+      return manual;
+    }
+    return Object.entries(project.raw || {})
+      .filter(([label, value]) => {
+        return (
+          state.data.fieldSections?.[label] === "协调事项" && valueToText(value).trim()
+        );
+      })
+      .map(([label, value]) => {
+        const text = valueToText(value);
+        return label === "任务" ? text : `${label}：${text}`;
+      })
+      .join("\n\n");
+  }
+
+  function loadNewContentDiffs() {
+    try {
+      const parsed = JSON.parse(
+        window.localStorage.getItem(NEW_CONTENT_STORAGE_KEY) || "{}"
+      );
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch (error) {
+      console.warn("New-content markers could not be loaded.", error);
+      return {};
+    }
+  }
+
+  function loadWatchedProjects() {
+    try {
+      const parsed = JSON.parse(
+        window.localStorage.getItem(WATCH_STORAGE_KEY) || "{}"
+      );
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch (error) {
+      console.warn("Watched projects could not be loaded.", error);
+      return {};
+    }
+  }
+
+  function isWatched(project) {
+    return Boolean(
+      state.watchedProjects[projectIdentity(project)] ||
+        state.watchedProjects[legacyProjectIdentity(project)]
+    );
+  }
+
+  function toggleWatchedProject(project) {
+    const identity = projectIdentity(project);
+    const legacyIdentity = legacyProjectIdentity(project);
+    const watched = isWatched(project);
+    if (watched) {
+      delete state.watchedProjects[identity];
+      delete state.watchedProjects[legacyIdentity];
+    } else {
+      state.watchedProjects[identity] = {
+        addedAt: new Date().toISOString(),
+      };
+    }
+    window.localStorage.setItem(
+      WATCH_STORAGE_KEY,
+      JSON.stringify(state.watchedProjects)
+    );
+    renderArchive();
+    renderWatchlist();
+    showToast(
+      isWatched(project) ? "已将项目加入关注。" : "已取消关注该项目。"
+    );
+  }
+
+  function loadCompletionConfirmations() {
+    try {
+      const parsed = JSON.parse(
+        window.localStorage.getItem(COMPLETION_STORAGE_KEY) || "{}"
+      );
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? parsed
+        : {};
+    } catch (error) {
+      console.warn("Completion confirmations could not be loaded.", error);
+      return {};
+    }
+  }
+
+  function isCompletionConfirmed(project) {
+    return Boolean(
+      state.completionConfirmations[projectIdentity(project)] ||
+        state.completionConfirmations[legacyProjectIdentity(project)]
+    );
+  }
+
+  function openCompletionModal(project, action = "confirm") {
+    state.pendingCompletionProjectKey = project.key;
+    state.pendingCompletionAction = action;
+    const isUndo = action === "undo";
+    elements.completionTitle.textContent = isUndo ? "撤销完成确认" : "确认项目完成";
+    elements.completionDescription.textContent = isUndo
+      ? "撤销后，项目名称前的绿色完成勾选会被移除。"
+      : "确认后，项目名称前会显示绿色完成勾选，并同步标记为“已完成确认”。";
+    elements.confirmCompletion.textContent = isUndo ? "撤销确认" : "确认完成";
+    elements.completionModal.hidden = false;
+    document.body.classList.add("modal-open");
+    elements.confirmCompletion.focus();
+  }
+
+  function closeCompletionModal() {
+    state.pendingCompletionProjectKey = "";
+    state.pendingCompletionAction = "confirm";
+    elements.completionModal.hidden = true;
+    document.body.classList.remove("modal-open");
+  }
+
+  function confirmCurrentProjectCompletion() {
+    const project = state.data.projects.find(
+      (candidate) => candidate.key === state.pendingCompletionProjectKey
+    );
+    if (!project) {
+      closeCompletionModal();
+      return;
+    }
+    const isUndo = state.pendingCompletionAction === "undo";
+    if (isUndo) {
+      delete state.completionConfirmations[projectIdentity(project)];
+      delete state.completionConfirmations[legacyProjectIdentity(project)];
+    } else {
+      state.completionConfirmations[projectIdentity(project)] = {
+        confirmedAt: new Date().toISOString(),
+      };
+      delete state.completionConfirmations[legacyProjectIdentity(project)];
+    }
+    window.localStorage.setItem(
+      COMPLETION_STORAGE_KEY,
+      JSON.stringify(state.completionConfirmations)
+    );
+    closeCompletionModal();
+    renderArchive();
+    renderWatchlist();
+    showToast(isUndo ? "已撤销完成确认。" : "项目已完成确认。");
+  }
+
+  function computeNewContentDiffs(previousData, nextData) {
+    const previousProjects = new Map(
+      previousData.projects.map((project) => [projectIdentity(project), project])
+    );
+    const diffs = {};
+    nextData.projects.forEach((project) => {
+      const key = projectIdentity(project);
+      const previousProject = previousProjects.get(key);
+      const previousRisk = new Set(sectionLines(previousProject, previousData, "风险管理"));
+      const previousCoordination = new Set(
+        sectionLines(previousProject, previousData, "协调事项")
+      );
+      const newRisk = sectionLines(project, nextData, "风险管理").filter(
+        (line) => !previousRisk.has(line)
+      );
+      const newCoordination = sectionLines(project, nextData, "协调事项").filter(
+        (line) => !previousCoordination.has(line)
+      );
+      if (newRisk.length || newCoordination.length) {
+        diffs[key] = {
+          risk: newRisk,
+          coordination: newCoordination,
+        };
+      }
+    });
+    return diffs;
+  }
+
+  function mergeNewContentDiffs(existing, incoming) {
+    const merged = structuredClone(existing || {});
+    Object.entries(incoming).forEach(([projectKey, sections]) => {
+      if (!merged[projectKey]) {
+        merged[projectKey] = {};
+      }
+      ["risk", "coordination"].forEach((section) => {
+        merged[projectKey][section] = [
+          ...new Set([
+            ...(merged[projectKey][section] || []),
+            ...(sections[section] || []),
+          ]),
+        ];
+      });
+    });
+    return merged;
+  }
+
+  function sectionLines(project, dataset, section) {
+    if (!project) {
+      return [];
+    }
+    return Object.entries(project.raw || {})
+      .filter(([label, value]) => {
+        return dataset.fieldSections?.[label] === section && valueToText(value).trim();
+      })
+      .flatMap(([, value]) =>
+        valueToText(value)
+          .split(/\r?\n/)
+          .map(normalizeContentLine)
+          .filter(Boolean)
+      );
+  }
+
+  function normalizeContentLine(line) {
+    return String(line || "").replace(/\s+/g, " ").trim();
+  }
+
+  function newLinesFor(project, section) {
+    const lines = state.newContentDiffs?.[projectIdentity(project)]?.[section] || [];
+    return new Set(lines);
+  }
+
+  function hasNewLines(project, section) {
+    return newLinesFor(project, section).size > 0;
+  }
+
+  function renderHighlightedLines(text, newLines) {
+    const lines = valueToText(text)
+      .split(/\r?\n/)
+      .filter((line) => line.trim());
+    if (!lines.length) {
+      return '<span class="content-line">未填写</span>';
+    }
+    return lines
+      .map((line) => {
+        const isNew = newLines.has(normalizeContentLine(line));
+        return `<span class="content-line ${isNew ? "is-new" : ""}">${escapeHTML(
+          line
+        )}${isNew ? '<em class="new-badge">新增</em>' : ""}</span>`;
+      })
+      .join("");
+  }
+
+  function sourceTextSegments(project, label, text) {
+    const storedSegments = project.redText?.[label];
+    if (Array.isArray(storedSegments) && storedSegments.length) {
+      return storedSegments;
+    }
+    return [{ text: valueToText(text), color: null }];
+  }
+
+  function splitSourceSegments(segments) {
+    const lines = [[]];
+    segments.forEach((segment) => {
+      const text = valueToText(segment?.text);
+      if (!text) {
+        return;
+      }
+      const color = /^#[0-9a-f]{6}$/i.test(segment?.color || "")
+        ? segment.color
+        : null;
+      text.split(/\r?\n/).forEach((part, index) => {
+        if (index > 0) {
+          lines.push([]);
+        }
+        if (part) {
+          lines[lines.length - 1].push({ text: part, color });
+        }
+      });
+    });
+    return lines.filter((line) => line.some((segment) => segment.text.trim()));
+  }
+
+  function renderSourceSegments(segments, maxLength = Infinity) {
+    let remaining = maxLength;
+    return segments
+      .map((segment) => {
+        if (remaining <= 0) {
+          return "";
+        }
+        let text = segment.text;
+        if (text.length > remaining) {
+          text = text.slice(0, Math.max(remaining - 1, 0)) + "…";
+        }
+        remaining -= text.length;
+        return segment.color
+          ? `<span class="wps-red-text" style="color:${segment.color}">${escapeHTML(
+              text
+            )}</span>`
+          : escapeHTML(text);
+      })
+      .join("");
+  }
+
+  function renderSourceHighlightedLines(project, label, text, newLines = new Set()) {
+    const lines = splitSourceSegments(sourceTextSegments(project, label, text));
+    if (!lines.length) {
+      return '<span class="content-line">未填写</span>';
+    }
+    return lines
+      .map((segments) => {
+        const lineText = segments.map((segment) => segment.text).join("");
+        const isNew = newLines.has(normalizeContentLine(lineText));
+        return `<span class="content-line ${isNew ? "is-new" : ""}">${renderSourceSegments(
+          segments
+        )}${isNew ? '<em class="new-badge">新增</em>' : ""}</span>`;
+      })
+      .join("");
+  }
+
+  function wpsRedPreview(project, maxLength = 58) {
+    const preferredLabels = [
+      "任务",
+      "项目风险预兆",
+      "风险影响",
+      "责任部门",
+      "后延问题",
+    ];
+    const labels = [
+      ...preferredLabels,
+      ...Object.keys(project.redText || {}).filter(
+        (label) => !preferredLabels.includes(label)
+      ),
+    ];
+    for (const label of labels) {
+      if (!project.redText?.[label]) {
+        continue;
+      }
+      const lines = splitSourceSegments(
+        sourceTextSegments(project, label, rawValue(project, [label]))
+      );
+      const redLine = lines.find((line) =>
+        line.some((segment) => isRedColor(segment.color))
+      );
+      if (redLine) {
+        return {
+          label,
+          html: renderSourceSegments(redLine, maxLength),
+        };
+      }
+    }
+    return null;
+  }
+
+  function filterProjects(options = {}) {
+    return state.data.projects.filter((project) => {
+      if (
+        options.ignore !== "status" &&
+        state.filters.status &&
+        project.status !== state.filters.status
+      ) {
+        return false;
+      }
+      if (
+        options.ignore !== "developer" &&
+        state.filters.developer &&
+        (project.developer || "未标注") !== state.filters.developer
+      ) {
+        return false;
+      }
+      if (
+        options.ignore !== "production" &&
+        state.filters.production &&
+        normalizeProduction(project.production) !== state.filters.production
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  function hasActiveFilters() {
+    return Object.values(state.filters).some(Boolean);
+  }
+
+  function uniqueDeveloperNames() {
+    const developerOrder = DEVELOPER_ORDERS[state.activeDivisionKey] || [];
+    const present = [...new Set(state.data.projects.map((project) => project.developer || "未标注"))];
+    const remaining = present
+      .filter((developer) => !developerOrder.includes(developer))
+      .sort((a, b) => a.localeCompare(b, "zh-CN"));
+    return [...developerOrder, ...remaining];
+  }
+
+  function developerGroups() {
+    const groups = new Map();
+    state.data.projects.forEach((project) => {
+      const developer = project.developer || "未标注";
+      if (!groups.has(developer)) {
+        groups.set(developer, []);
+      }
+      groups.get(developer).push(project);
+    });
+    return [...groups.entries()].sort(
+      (a, b) => developerOrderIndex(a[0]) - developerOrderIndex(b[0])
+    );
+  }
+
+  function developerOrderIndex(developer) {
+    const developerOrder = DEVELOPER_ORDERS[state.activeDivisionKey] || [];
+    const index = developerOrder.indexOf(developer);
+    return index === -1 ? developerOrder.length : index;
+  }
+
+  function rawValue(project, aliases) {
+    const wanted = aliases.map(normalizeLabel);
+    const source = project.raw || {};
+    for (const [key, value] of Object.entries(source)) {
+      if (wanted.includes(normalizeLabel(key))) {
+        const text = valueToText(value);
+        if (text) {
+          return text;
+        }
+      }
+    }
+    return "";
+  }
+
+  function projectSupervisor(project) {
+    const supervisor = rawValue(project, FIELD_ALIASES.supervisor).trim();
+    return !supervisor || supervisor === "/" ? "未标注" : supervisor;
+  }
+
+  function firstRawValue(project, aliasGroups) {
+    for (const aliases of aliasGroups) {
+      const value = rawValue(project, aliases);
+      if (value) {
+        return value;
+      }
+    }
+    return "";
+  }
+
+  function statusMeta(status) {
+    return (
+      STATUS_META[status] || {
+        color: "var(--slate)",
+        bg: "var(--slate-soft)",
+        text: "#536176",
+        dot: "var(--slate)",
+      }
+    );
+  }
+
+  function statusPill(status) {
+    const meta = statusMeta(status);
+    return `<span class="status-pill" data-status="${escapeAttr(
+      status
+    )}" style="--status-bg:${meta.bg};--status-text:${meta.text};--status-dot:${
+      meta.dot
+    }">${escapeHTML(status)}</span>`;
+  }
+
+  function orderedStatuses(statuses) {
+    return [...statuses].sort((a, b) => {
+      const aIndex = STATUS_ORDER.indexOf(a);
+      const bIndex = STATUS_ORDER.indexOf(b);
+      return (aIndex === -1 ? 99 : aIndex) - (bIndex === -1 ? 99 : bIndex);
+    });
+  }
+
+  function compareProjectRisk(a, b) {
+    const statusRank = {
+      项目后延: 0,
+      项目暂停: 1,
+      状态未标注: 2,
+      正常推进: 3,
+      项目计划中: 3,
+      正常完成: 4,
+    };
+    const rankDifference = (statusRank[a.status] ?? 5) - (statusRank[b.status] ?? 5);
+    if (rankDifference) {
+      return rankDifference;
+    }
+    const recoverA = rawValue(a, FIELD_ALIASES.recoverable);
+    const recoverB = rawValue(b, FIELD_ALIASES.recoverable);
+    if (recoverA === "否" && recoverB !== "否") {
+      return -1;
+    }
+    if (recoverB === "否" && recoverA !== "否") {
+      return 1;
+    }
+    const aDelay = Number.isFinite(a.delayDays) ? a.delayDays : 0;
+    const bDelay = Number.isFinite(b.delayDays) ? b.delayDays : 0;
+    if (bDelay !== aDelay) {
+      return bDelay - aDelay;
+    }
+    const aTrend = numberValue(rawValue(a, FIELD_ALIASES.trendDays));
+    const bTrend = numberValue(rawValue(b, FIELD_ALIASES.trendDays));
+    return bTrend - aTrend;
+  }
+
+  function delayText(days) {
+    if (!Number.isFinite(days)) {
+      return "预测日期待补充";
+    }
+    if (days > 0) {
+      return `预测较承诺延后 ${days} 天`;
+    }
+    if (days < 0) {
+      return `预测较承诺提前 ${Math.abs(days)} 天`;
+    }
+    return "预测与承诺同日";
+  }
+
+  function displayProjectId(project) {
+    const id = String(project.id || "").trim();
+    if (!id || id === "SY") {
+      return `NPI ${String(project.sourceRow || "").padStart(2, "0")}`;
+    }
+    return id;
+  }
+
+  function normalizeProduction(value) {
+    const text = valueToText(value);
+    return text ? text.replace(/\s*[\r\n]+\s*/g, " / ") : "未标注";
+  }
+
+  function canonicalStage(value) {
+    const stage = valueToText(value);
+    if (stage === "设计评审") {
+      return "设计阶段";
+    }
+    if (stage === "大货交付") {
+      return "大货阶段";
+    }
+    if (["初始设计", "设计阶段", "设计定型", "大货阶段", "暂停", "终止", "完成"].includes(stage)) {
+      return stage;
+    }
+    return "初始设计";
+  }
+
+  function normalizeLabel(value) {
+    return String(value || "").replace(/\s+/g, "").replace(/[（）]/g, "");
+  }
+
+  function countBy(items, keyFunction) {
+    return items.reduce((counts, item) => {
+      const key = keyFunction(item) || "未标注";
+      counts[key] = (counts[key] || 0) + 1;
+      return counts;
+    }, {});
+  }
+
+  function uniqueSorted(values) {
+    return [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "zh-CN"));
+  }
+
+  function sortCountDesc(a, b) {
+    return b[1] - a[1] || a[0].localeCompare(b[0], "zh-CN");
+  }
+
+  function numberValue(value) {
+    const number = Number(String(value).replace(/[^\d.-]/g, ""));
+    return Number.isFinite(number) ? number : 0;
+  }
+
+  function signedNumber(value) {
+    if (!Number.isFinite(value)) {
+      return "—";
+    }
+    return value > 0 ? `+${value}` : String(value);
+  }
+
+  function formatDate(value) {
+    const text = valueToText(value);
+    if (!text) {
+      return "";
+    }
+    const match = text.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+    if (!match) {
+      return text.split(/\r?\n/)[0];
+    }
+    return `${match[1]}.${match[2].padStart(2, "0")}.${match[3].padStart(2, "0")}`;
+  }
+
+  function evaluateActualCompletionDate(value) {
+    const raw = valueToText(value);
+    if (!raw) {
+      return { status: "missing", raw: "", display: "待补充" };
+    }
+
+    const normalized = raw
+      .replace(/年/g, "-")
+      .replace(/月/g, "-")
+      .replace(/日/g, "")
+      .replace(/[./]/g, "-")
+      .trim();
+    const fullYearMatch = normalized.match(
+      /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s]+\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?$/
+    );
+    const shortYearMatch = normalized.match(
+      /^(\d{2})-(\d{1,2})-(\d{1,2})(?:[T\s]+\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?$/
+    );
+    const match = fullYearMatch || shortYearMatch;
+    if (!match) {
+      return { status: "invalid", raw, display: "数据异常" };
+    }
+
+    const year =
+      match[1].length === 2 ? 2000 + Number(match[1]) : Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const parsed = new Date(Date.UTC(year, month - 1, day, 12));
+    const isValid =
+      year >= 1900 &&
+      year <= 2100 &&
+      parsed.getUTCFullYear() === year &&
+      parsed.getUTCMonth() === month - 1 &&
+      parsed.getUTCDate() === day;
+    if (!isValid) {
+      return { status: "invalid", raw, display: "数据异常" };
+    }
+
+    return {
+      status: "valid",
+      raw,
+      display: `${year}.${String(month).padStart(2, "0")}.${String(day).padStart(2, "0")}`,
+    };
+  }
+
+  function formatDateTime(value) {
+    const text = valueToText(value);
+    if (!text) {
+      return "待补充";
+    }
+    const date = new Date(text);
+    if (Number.isNaN(date.getTime())) {
+      return text;
+    }
+    return new Intl.DateTimeFormat("zh-CN", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(date);
+  }
+
+  function valueToText(value) {
+    if (value === null || value === undefined) {
+      return "";
+    }
+    if (value instanceof Date && !Number.isNaN(value.getTime())) {
+      const year = value.getFullYear();
+      const month = String(value.getMonth() + 1).padStart(2, "0");
+      const day = String(value.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+    return String(value).trim();
+  }
+
+  function emptyPanel(message) {
+    return `<p class="empty-risk">${escapeHTML(message)}</p>`;
+  }
+
+  function setText(id, value) {
+    const element = document.getElementById(id);
+    if (element) {
+      element.textContent = value;
+    }
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+  function escapeAttr(value) {
+    return escapeHTML(value).replaceAll("`", "&#096;");
+  }
+
+  function switchDivision(divisionKey) {
+    if (
+      divisionKey === state.activeDivisionKey ||
+      !state.group.divisions[divisionKey]
+    ) {
+      return;
+    }
+    state.activeDivisionKey = divisionKey;
+    state.data = state.group.divisions[divisionKey];
+    state.filters = { status: "", developer: "", production: "" };
+    state.archiveOffice = "";
+    state.archiveSupervisor = "";
+    state.selectedProjectKey = "";
+    state.explorerQuery = "";
+    state.explorerLevel = "";
+    state.explorerProjectKey = "";
+    state.detailReturnPage = "archives";
+    updateMeta();
+    renderAll();
+    switchPage("overview");
+    showToast(`已切换至${state.data.meta.divisionName || divisionKey}。`);
+  }
+
+  function switchPage(page) {
+    state.page = page;
+    const views = {
+      overview: elements.overviewView,
+      archives: elements.archivesView,
+      watchlist: elements.watchlistView,
+    };
+    const titles = {
+      overview: "项目周报",
+      archives: "开发处",
+      watchlist: "关注项目",
+    };
+    Object.entries(views).forEach(([key, view]) => {
+      view.hidden = key !== page;
+      view.classList.toggle("is-active", key === page);
+    });
+    elements.pageTitle.textContent = titles[page] || "项目周报";
+    document.body.dataset.page = page;
+    document.querySelectorAll(".nav-item").forEach((item) => {
+      item.classList.toggle("is-active", item.dataset.page === page);
+    });
+    if (page === "archives") {
+      renderArchiveSelector();
+      renderArchive();
+    }
+    if (page === "watchlist") {
+      renderWatchlist();
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function currentProject() {
+    return state.data.projects.find((project) => project.key === state.selectedProjectKey);
+  }
+
+  function beginManualEdit(section) {
+    if (!EDITABLE_SECTIONS.has(section)) {
+      return;
+    }
+    const project = currentProject();
+    const content = document.querySelector(`[data-edit-content="${section}"]`);
+    if (!project || !content) {
+      return;
+    }
+    const currentText =
+      section === "risk" ? riskTextForProject(project) : coordinationTextForProject(project);
+    content.innerHTML = `
+      <div class="manual-edit">
+        <textarea class="manual-edit-textarea" data-edit-textarea="${escapeAttr(
+          section
+        )}" rows="${section === "risk" ? 7 : 12}">${escapeHTML(currentText)}</textarea>
+        <div class="manual-edit-actions">
+          <span>修改将保存在当前浏览器</span>
+          <button class="button button-quiet" type="button" data-cancel-edit>取消</button>
+          <button class="button button-primary" type="button" data-save-edit="${escapeAttr(
+            section
+          )}">保存</button>
+        </div>
+      </div>
+    `;
+    content.querySelector("textarea")?.focus();
+  }
+
+  function saveManualEdit(section) {
+    if (!EDITABLE_SECTIONS.has(section)) {
+      return;
+    }
+    const project = currentProject();
+    const textarea = document.querySelector(`[data-edit-textarea="${section}"]`);
+    if (!project || !textarea) {
+      return;
+    }
+    try {
+      setManualEdit(project, section, textarea.value.trim());
+      renderArchiveDetail(project);
+      showToast(section === "risk" ? "风险与延期已保存。" : "协调事项已保存。");
+    } catch (error) {
+      console.error(error);
+      showToast("保存失败，请检查浏览器是否允许本地存储。");
+    }
+  }
+
+  function cancelManualEdit() {
+    const project = currentProject();
+    if (project) {
+      renderArchiveDetail(project);
+    }
+  }
+
+  function openProject(key, returnPage = "archives") {
+    const project = state.data.projects.find((candidate) => candidate.key === key);
+    if (!project) {
+      return;
+    }
+    state.selectedProjectKey = key;
+    state.detailReturnPage = returnPage;
+    state.archiveOffice = project.developer || "未标注";
+    state.archiveSupervisor = projectSupervisor(project);
+    state.filters.developer = project.developer || "未标注";
+    switchPage("archives");
+    renderOverview();
+    renderArchiveSelector();
+    renderArchive();
+    elements.archiveSelect.value = state.archiveSupervisor;
+  }
+
+  function openOffice(developer) {
+    state.archiveOffice = developer;
+    state.archiveSupervisor = "";
+    state.selectedProjectKey = "";
+    state.filters.developer = developer;
+    switchPage("archives");
+    renderOverview();
+    renderArchiveSelector();
+    renderArchive();
+  }
+
+  function toggleFilter(key, value) {
+    state.filters[key] = state.filters[key] === value ? "" : value;
+    if (key === "developer") {
+      state.filters.production = "";
+    }
+    renderOverview();
+  }
+
+  function clearFilter(key) {
+    state.filters[key] = "";
+    renderOverview();
+  }
+
+  function clearAllFilters() {
+    state.filters.status = "";
+    state.filters.developer = "";
+    state.filters.production = "";
+    renderOverview();
+  }
+
+  function bindEvents() {
+    document.addEventListener("click", (event) => {
+      const divisionButton = event.target.closest(".division-tab[data-division]");
+      if (divisionButton) {
+        switchDivision(divisionButton.dataset.division);
+        return;
+      }
+
+      const pageButton = event.target.closest(".nav-item[data-page]");
+      if (pageButton) {
+        switchPage(pageButton.dataset.page);
+        return;
+      }
+
+      const officePageTrigger = event.target.closest("[data-open-office]");
+      if (officePageTrigger) {
+        openOffice(officePageTrigger.dataset.openOffice);
+        return;
+      }
+
+      if (event.target.closest("[data-open-archives]")) {
+        switchPage("archives");
+        return;
+      }
+
+      if (event.target.closest("[data-return-office-list]")) {
+        state.archiveOffice = "";
+        state.archiveSupervisor = "";
+        state.selectedProjectKey = "";
+        state.detailReturnPage = "archives";
+        renderArchiveSelector();
+        renderArchive();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      if (event.target.closest("[data-return-office-overview]")) {
+        if (state.detailReturnPage === "watchlist") {
+          state.selectedProjectKey = "";
+          switchPage("watchlist");
+          return;
+        }
+        state.selectedProjectKey = "";
+        renderArchiveSelector();
+        renderArchive();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      if (event.target.closest("[data-watch-project]")) {
+        const project = currentProject();
+        if (project) {
+          toggleWatchedProject(project);
+        }
+        return;
+      }
+
+      if (event.target.closest("[data-confirm-completion]")) {
+        const project = currentProject();
+        const action =
+          event.target.closest("[data-confirm-completion]")?.dataset
+            .completionAction || "confirm";
+        if (project && (action === "undo" ? isCompletionConfirmed(project) : !isCompletionConfirmed(project))) {
+          openCompletionModal(project, action);
+        }
+        return;
+      }
+
+      if (event.target.closest("[data-close-completion]")) {
+        closeCompletionModal();
+        return;
+      }
+
+      const levelFilterTrigger = event.target.closest("[data-level-filter]");
+      if (levelFilterTrigger) {
+        const level = levelFilterTrigger.dataset.levelFilter;
+        state.explorerLevel = state.explorerLevel === level ? "" : level;
+        state.explorerProjectKey = "";
+        renderLevelPanel();
+        renderProjectExplorer();
+        document.querySelector(".project-explorer")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+        return;
+      }
+
+      const explorerProject = event.target.closest("[data-explorer-project]");
+      if (explorerProject) {
+        state.explorerProjectKey = explorerProject.dataset.explorerProject;
+        renderProjectExplorer();
+        return;
+      }
+
+      const projectTrigger = event.target.closest("[data-open-project]");
+      if (projectTrigger) {
+        openProject(
+          projectTrigger.dataset.openProject,
+          projectTrigger.dataset.projectReturn || "archives"
+        );
+        return;
+      }
+
+      const editTrigger = event.target.closest("[data-edit-section]");
+      if (editTrigger) {
+        beginManualEdit(editTrigger.dataset.editSection);
+        return;
+      }
+
+      const saveEditTrigger = event.target.closest("[data-save-edit]");
+      if (saveEditTrigger) {
+        saveManualEdit(saveEditTrigger.dataset.saveEdit);
+        return;
+      }
+
+      const cancelEditTrigger = event.target.closest("[data-cancel-edit]");
+      if (cancelEditTrigger) {
+        cancelManualEdit();
+        return;
+      }
+
+      const statusFilter = event.target.closest("[data-filter-status]");
+      if (statusFilter) {
+        const value = statusFilter.dataset.filterStatus;
+        if (value) {
+          toggleFilter("status", value);
+        } else {
+          state.filters.status = "";
+          renderOverview();
+        }
+        return;
+      }
+
+      const developerFilter = event.target.closest("[data-filter-developer]");
+      if (developerFilter) {
+        toggleFilter("developer", developerFilter.dataset.filterDeveloper);
+        return;
+      }
+
+      const productionFilter = event.target.closest("[data-filter-production]");
+      if (productionFilter) {
+        toggleFilter("production", productionFilter.dataset.filterProduction);
+        return;
+      }
+
+      const clearFilterButton = event.target.closest("[data-clear-filter]");
+      if (clearFilterButton) {
+        clearFilter(clearFilterButton.dataset.clearFilter);
+        return;
+      }
+
+      if (event.target.closest("[data-clear-all-filters]")) {
+        clearAllFilters();
+        return;
+      }
+
+      if (event.target.closest("[data-open-sync]")) {
+        openSyncModal();
+        return;
+      }
+
+      if (event.target.closest("[data-close-sync]")) {
+        closeSyncModal();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (
+        (event.key === "Enter" || event.key === " ") &&
+        event.target.matches("tr[data-open-project]")
+      ) {
+        event.preventDefault();
+        openProject(event.target.dataset.openProject);
+      }
+      if (event.key === "Escape" && !elements.syncModal.hidden) {
+        closeSyncModal();
+      }
+      if (event.key === "Escape" && !elements.completionModal.hidden) {
+        closeCompletionModal();
+      }
+    });
+
+    document.addEventListener("change", (event) => {
+      if (event.target.id !== "office-supervisor-filter") {
+        return;
+      }
+      state.archiveSupervisor = event.target.value;
+      state.selectedProjectKey = "";
+      renderArchiveSelector();
+      renderArchive();
+    });
+
+    elements.archiveSelect.addEventListener("change", (event) => {
+      state.archiveSupervisor = event.target.value;
+      state.selectedProjectKey = "";
+      renderArchive();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    elements.projectDetailSearch.addEventListener("input", (event) => {
+      state.explorerQuery = event.target.value;
+      state.explorerProjectKey = "";
+      renderProjectExplorer();
+    });
+
+    elements.projectDetailLevelFilter.addEventListener("change", (event) => {
+      state.explorerLevel = event.target.value;
+      state.explorerProjectKey = "";
+      renderProjectExplorer();
+    });
+
+    elements.archiveClear.addEventListener("click", () => {
+      state.selectedProjectKey = "";
+      state.archiveSupervisor = "";
+      state.archiveOffice = "";
+      elements.archiveSelect.value = "";
+      renderArchiveSelector();
+      renderArchive();
+    });
+
+    elements.officeOverviewBack.addEventListener("click", () => {
+      state.selectedProjectKey = "";
+      renderArchiveSelector();
+      renderArchive();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    elements.workbookFile.addEventListener("change", (event) => {
+      const [file] = event.target.files;
+      if (file) {
+        setPendingFile(file);
+      }
+    });
+
+    elements.importData.addEventListener("click", importPendingFile);
+    elements.resetData.addEventListener("click", resetToEmbeddedData);
+    elements.confirmCompletion.addEventListener(
+      "click",
+      confirmCurrentProjectCompletion
+    );
+
+    const fileDrop = document.querySelector(".file-drop");
+    ["dragenter", "dragover"].forEach((type) => {
+      fileDrop.addEventListener(type, (event) => {
+        event.preventDefault();
+        fileDrop.classList.add("is-dragging");
+      });
+    });
+    ["dragleave", "drop"].forEach((type) => {
+      fileDrop.addEventListener(type, (event) => {
+        event.preventDefault();
+        fileDrop.classList.remove("is-dragging");
+      });
+    });
+    fileDrop.addEventListener("drop", (event) => {
+      const [file] = event.dataTransfer.files;
+      if (file) {
+        setPendingFile(file);
+      }
+    });
+  }
+
+  function openSyncModal() {
+    elements.syncModal.hidden = false;
+    document.body.classList.add("modal-open");
+    clearFileSelection();
+    elements.syncModal.querySelector(".icon-button").focus();
+  }
+
+  function closeSyncModal() {
+    elements.syncModal.hidden = true;
+    document.body.classList.remove("modal-open");
+  }
+
+  function setPendingFile(file) {
+    state.pendingFile = file;
+    elements.fileDropTitle.textContent = file.name;
+    elements.fileDropDetail.textContent = `${formatFileSize(file.size)} · 已准备导入`;
+    elements.importData.disabled = false;
+    elements.importMessage.textContent = "";
+    elements.importMessage.classList.remove("is-success");
+  }
+
+  function clearFileSelection() {
+    state.pendingFile = null;
+    elements.workbookFile.value = "";
+    elements.fileDropTitle.textContent = "选择或拖入 Excel 文件";
+    elements.fileDropDetail.textContent = "支持 .xlsx / .xls，文件仅在本机浏览器中解析";
+    elements.importData.disabled = true;
+    elements.importMessage.textContent = "";
+    elements.importMessage.classList.remove("is-success");
+  }
+
+  function formatFileSize(bytes) {
+    if (bytes < 1024 * 1024) {
+      return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  async function importPendingFile() {
+    if (!state.pendingFile) {
+      return;
+    }
+
+    elements.importData.disabled = true;
+    elements.importData.textContent = "正在解析…";
+    elements.importMessage.textContent = "";
+    elements.importMessage.classList.remove("is-success");
+
+    try {
+      const imported = await parseWorkbookFile(state.pendingFile);
+      imported.meta.groupName = state.group.meta.groupName;
+      imported.meta.divisionKey = state.activeDivisionKey;
+      imported.meta.divisionName = state.data.meta.divisionName;
+      imported.meta.wpsUrl = state.data.meta.wpsUrl;
+      imported.projects.forEach((project) => {
+        project.divisionKey = state.activeDivisionKey;
+      });
+      const newContentDiffs = computeNewContentDiffs(state.data, imported);
+      state.newContentDiffs = mergeNewContentDiffs(
+        state.newContentDiffs,
+        newContentDiffs
+      );
+      try {
+        window.localStorage.setItem(
+          NEW_CONTENT_STORAGE_KEY,
+          JSON.stringify(state.newContentDiffs)
+        );
+      } catch (error) {
+        console.warn("New-content markers could not be persisted.", error);
+      }
+      state.group.divisions[state.activeDivisionKey] = imported;
+      state.data = imported;
+      state.filters = { status: "", developer: "", production: "" };
+      state.archiveOffice = "";
+      state.archiveSupervisor = "";
+      state.selectedProjectKey = "";
+      state.explorerQuery = "";
+      state.explorerLevel = "";
+      state.explorerProjectKey = "";
+      try {
+        window.localStorage.setItem(
+          GROUP_STORAGE_KEY,
+          JSON.stringify(state.group)
+        );
+      } catch (error) {
+        console.warn("Imported data could not be persisted.", error);
+      }
+      updateMeta();
+      renderAll();
+      const invalidCompletionCount = imported.projects.filter(
+        (project) =>
+          evaluateActualCompletionDate(
+            rawValue(project, FIELD_ALIASES.actualProjectDate)
+          ).status === "invalid"
+      ).length;
+      const qualityMessage = invalidCompletionCount
+        ? ` 检出 ${invalidCompletionCount} 个“实际完成项目时间”异常，请在项目明细中核对。`
+        : "";
+      elements.importMessage.textContent = `已载入 ${imported.projects.length} 个项目，看板已同步更新。${qualityMessage}`;
+      elements.importMessage.classList.add("is-success");
+      showToast(
+        `${imported.meta.divisionName}已更新至 ${imported.meta.period}，共 ${imported.projects.length} 个项目。${qualityMessage}`
+      );
+      window.setTimeout(() => {
+        closeSyncModal();
+        switchPage("overview");
+      }, 650);
+    } catch (error) {
+      console.error(error);
+      elements.importMessage.textContent =
+        error instanceof Error ? error.message : "表格解析失败，请确认文件格式与工作表结构。";
+      elements.importData.disabled = false;
+    } finally {
+      elements.importData.innerHTML =
+        '<svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg>导入并更新看板';
+    }
+  }
+
+  function resetToEmbeddedData() {
+    const activeDivisionKey = state.activeDivisionKey;
+    state.group = cloneData(EMBEDDED_GROUP);
+    state.activeDivisionKey = state.group.divisions[activeDivisionKey]
+      ? activeDivisionKey
+      : state.group.meta.defaultDivision;
+    state.data = state.group.divisions[state.activeDivisionKey];
+    state.filters = { status: "", developer: "", production: "" };
+    state.archiveOffice = "";
+    state.archiveSupervisor = "";
+    state.selectedProjectKey = "";
+    state.explorerQuery = "";
+    state.explorerLevel = "";
+    state.explorerProjectKey = "";
+    state.newContentDiffs = {};
+    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(GROUP_STORAGE_KEY);
+    window.localStorage.removeItem(NEW_CONTENT_STORAGE_KEY);
+    updateMeta();
+    renderAll();
+    clearFileSelection();
+    showToast(`已恢复内置 ${state.data.meta.divisionName} ${state.data.meta.period} 数据。`);
+  }
+
+  async function parseWorkbookFile(file) {
+    if (!window.XLSX) {
+      throw new Error("Excel 解析组件未加载，请确认 vendor/xlsx.full.min.js 文件存在。");
+    }
+
+    const buffer = await file.arrayBuffer();
+    const workbook = window.XLSX.read(buffer, {
+      type: "array",
+      cellDates: true,
+      dense: false,
+    });
+
+    const mainSheetName = chooseSheetName(workbook, ["在研项目清单", "项目清单"]);
+    const summarySheetName = chooseSheetName(workbook, ["汇总"]);
+    const mainRows = workbook.Sheets[mainSheetName]
+      ? window.XLSX.utils.sheet_to_json(workbook.Sheets[mainSheetName], {
+          header: 1,
+          defval: "",
+          raw: false,
+          blankrows: false,
+        })
+      : [];
+    const summaryRows = summarySheetName
+      ? window.XLSX.utils.sheet_to_json(workbook.Sheets[summarySheetName], {
+          header: 1,
+          defval: "",
+          raw: false,
+          blankrows: false,
+        })
+      : [];
+
+    const mainHeaderIndex = findHeaderRow(mainRows, ["项目名称", "NPI管理序号"]);
+    if (mainHeaderIndex < 0) {
+      throw new Error("未找到“在研项目清单”，或表头中缺少“项目名称”。");
+    }
+
+    const summaryHeaderIndex = findHeaderRow(summaryRows, ["NPI管理序号", "项目状态"]);
+    const mainHeader = mainRows[mainHeaderIndex];
+    const topRow = mainRows[0] || [];
+    const headers = mainHeader.map((value) => valueToText(value));
+    const fieldSections = {};
+    const columnSections = {};
+    let currentSection = "项目基本信息";
+    headers.forEach((header, column) => {
+      const sectionHeading = valueToText(topRow[column]);
+      if (sectionHeading) {
+        currentSection = sectionHeading;
+      }
+      if (header) {
+        fieldSections[header] = currentSection;
+        columnSections[column] = currentSection;
+      }
+    });
+
+    const summaryRecords = [];
+    if (summaryHeaderIndex >= 0) {
+      const summaryHeaders = summaryRows[summaryHeaderIndex].map((value) => valueToText(value));
+      for (let rowIndex = summaryHeaderIndex + 1; rowIndex < summaryRows.length; rowIndex += 1) {
+        const row = summaryRows[rowIndex];
+        const record = {};
+        summaryHeaders.forEach((header, column) => {
+          const value = valueToText(row?.[column]);
+          if (header && value) {
+            record[header] = value;
+          }
+        });
+        if (Object.keys(record).length) {
+          summaryRecords.push(record);
+        }
+        fieldSections["项目状态"] = "项目状态";
+      }
+    }
+    const unmatchedSummaryIndexes = new Set(summaryRecords.map((_, index) => index));
+
+    const projects = [];
+    for (let rowIndex = mainHeaderIndex + 1; rowIndex < mainRows.length; rowIndex += 1) {
+      const row = mainRows[rowIndex];
+      const record = {};
+      const sourceFields = {};
+      const redText = {};
+      headers.forEach((header, column) => {
+        const value = valueToText(row?.[column]);
+        if (header && value) {
+          record[header] = value;
+          sourceFields[window.XLSX.utils.encode_col(column)] = {
+            label: header,
+            section: columnSections[column] || "项目基本信息",
+            value,
+          };
+          const cell =
+            workbook.Sheets[mainSheetName][
+              window.XLSX.utils.encode_cell({ r: rowIndex, c: column })
+            ];
+          const redSegments = redTextSegmentsFromSheetCell(cell);
+          if (redSegments) {
+            redText[header] = redSegments;
+          }
+        }
+      });
+      const name = record["项目名称"];
+      if (!name || name === "合计" || name === "小计") {
+        continue;
+      }
+
+      let summary = {};
+      let bestScore = -100;
+      let bestIndex = -1;
+      unmatchedSummaryIndexes.forEach((summaryIndex) => {
+        const score = summaryMatchScore(record, summaryRecords[summaryIndex]);
+        if (score > bestScore) {
+          bestScore = score;
+          bestIndex = summaryIndex;
+        }
+      });
+      if (bestIndex >= 0 && bestScore > 0) {
+        summary = summaryRecords[bestIndex];
+        unmatchedSummaryIndexes.delete(bestIndex);
+      }
+      const merged = { ...record };
+      Object.entries(summary).forEach(([label, value]) => {
+        if (value && fieldSections[label] !== "风险管理") {
+          merged[label] = value;
+        }
+      });
+      const production = normalizeProduction(merged["生产处"]);
+      const developer = valueToText(merged["开发处"]) || "未标注";
+      const stage = canonicalStage(merged["项目阶段"]);
+      const projectId = valueToText(merged["NPI管理序号"]);
+      const status =
+        valueToText(merged["项目状态"]) ||
+        (/^(SY|MY)/i.test(projectId) ? "项目计划中" : "状态未标注");
+      const commitmentDate = firstDate(merged["承诺完成时间"]);
+      const forecastDate = firstDate(
+        merged["预测计划\n本周"] || merged["预测计划本周"] || findRawByNormalized(merged, "预测计划本周")
+      );
+      const delayDays =
+        commitmentDate && forecastDate
+          ? Math.round((forecastDate.getTime() - commitmentDate.getTime()) / 86400000)
+          : null;
+
+      projects.push({
+        key: `imported-project-${projects.length + 1}`,
+        divisionKey: state.activeDivisionKey,
+        sourceRow: rowIndex + 1,
+        id: projectId,
+        name,
+        status,
+        stage,
+        developer,
+        production,
+        category: valueToText(merged["项目品类"]) || "未标注",
+        customer: valueToText(merged["客户代码"]),
+        delayDays,
+        raw: merged,
+        sourceFields,
+        redText,
+      });
+    }
+
+    if (!projects.length) {
+      throw new Error("表格中未识别到有效项目记录。");
+    }
+
+    const periodMatch = file.name.match(/WK\s*0?(\d{1,2})/i);
+    const period = periodMatch
+      ? `WK${periodMatch[1].padStart(2, "0")}`
+      : `WK${getIsoWeek(new Date())}`;
+    const now = new Date();
+    const periodWeekNumber = Number(period.replace(/\D/g, ""));
+    const asOfDate =
+      periodMatch && Number.isFinite(periodWeekNumber)
+        ? isoWeekEndDate(now.getFullYear(), periodWeekNumber)
+        : now;
+
+    return {
+      meta: {
+        title: "商用正在运行",
+        period,
+        asOf: localDateString(asOfDate),
+        sourceName: file.name,
+        sourceUpdatedAt: now.toISOString(),
+        wpsUrl:
+          state.data?.meta?.wpsUrl || "https://www.kdocs.cn/l/cgLUXCKOLbMM",
+        sheetName: mainSheetName,
+        generatedAt: now.toISOString(),
+      },
+      fieldSections,
+      projects,
+    };
+  }
+
+  function isRedColor(color) {
+    const match = String(color || "").match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+    if (!match) {
+      return false;
+    }
+    const red = parseInt(match[1], 16);
+    const green = parseInt(match[2], 16);
+    const blue = parseInt(match[3], 16);
+    return red >= 140 && red >= green * 1.5 && red >= blue * 1.5;
+  }
+
+  function redTextSegmentsFromSheetCell(cell) {
+    if (!cell?.r || typeof DOMParser === "undefined") {
+      return null;
+    }
+    try {
+      const documentNode = new DOMParser().parseFromString(
+        `<root>${cell.r}</root>`,
+        "application/xml"
+      );
+      const runs = [...documentNode.getElementsByTagName("r")];
+      const segments = [];
+      let hasRed = false;
+      runs.forEach((run) => {
+        const text = [...run.getElementsByTagName("t")]
+          .map((node) => node.textContent || "")
+          .join("");
+        if (!text) {
+          return;
+        }
+        const rgb = run.getElementsByTagName("color")[0]?.getAttribute("rgb") || "";
+        const color = /^[0-9a-f]{8}$/i.test(rgb) ? `#${rgb.slice(-6).toLowerCase()}` : "";
+        const segmentIsRed = isRedColor(color);
+        hasRed = hasRed || segmentIsRed;
+        segments.push({
+          text,
+          color: segmentIsRed ? color : null,
+        });
+      });
+      return hasRed ? segments : null;
+    } catch (error) {
+      console.warn("Rich text formatting could not be parsed.", error);
+      return null;
+    }
+  }
+
+  function chooseSheetName(workbook, candidates) {
+    const exact = candidates.find((name) => workbook.SheetNames.includes(name));
+    if (exact) {
+      return exact;
+    }
+    return workbook.SheetNames.find((name) =>
+      candidates.some((candidate) => name.includes(candidate))
+    );
+  }
+
+  function findHeaderRow(rows, requiredHeaders) {
+    const normalizedRequired = requiredHeaders.map(normalizeLabel);
+    return rows.findIndex((row) => {
+      const normalized = (row || []).map(normalizeLabel);
+      return normalizedRequired.every((header) => normalized.includes(header));
+    });
+  }
+
+  function summaryMatchScore(mainRecord, summaryRecord) {
+    const weights = {
+      项目名称: [20, 20],
+      NPI管理序号: [10, 10],
+      飞讯号: [7, 6],
+      客户代码: [6, 5],
+      项目品类: [4, 4],
+      项目主管: [4, 3],
+      开发处: [4, 3],
+    };
+    let score = 0;
+    let positiveMatches = 0;
+    Object.entries(weights).forEach(([label, [equalScore, differentPenalty]]) => {
+      const mainValue = normalizeLabel(mainRecord[label]);
+      const summaryValue = normalizeLabel(summaryRecord[label]);
+      if (!mainValue || !summaryValue) {
+        return;
+      }
+      if (mainValue === summaryValue) {
+        score += equalScore;
+        positiveMatches += 1;
+      } else {
+        score -= differentPenalty;
+      }
+    });
+    return positiveMatches ? score : -100;
+  }
+
+  function findRawByNormalized(record, normalizedKey) {
+    const wanted = normalizeLabel(normalizedKey);
+    for (const [key, value] of Object.entries(record)) {
+      if (normalizeLabel(key) === wanted) {
+        return value;
+      }
+    }
+    return "";
+  }
+
+  function firstDate(value) {
+    const text = valueToText(value);
+    const match = text.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+    if (!match) {
+      return null;
+    }
+    const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  function localDateString(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function getIsoWeek(date) {
+    const target = new Date(date.valueOf());
+    const dayNumber = (date.getDay() + 6) % 7;
+    target.setDate(target.getDate() - dayNumber + 3);
+    const firstThursday = new Date(target.getFullYear(), 0, 4);
+    const firstDayNumber = (firstThursday.getDay() + 6) % 7;
+    firstThursday.setDate(firstThursday.getDate() - firstDayNumber + 3);
+    return 1 + Math.round((target - firstThursday) / 604800000);
+  }
+
+  function isoWeekInfo(input) {
+    const date = new Date(input);
+    date.setHours(12, 0, 0, 0);
+    const mondayOffset = (date.getDay() + 6) % 7;
+    const monday = new Date(date);
+    monday.setDate(date.getDate() - mondayOffset);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    const thursday = new Date(monday);
+    thursday.setDate(monday.getDate() + 3);
+    return {
+      week: getIsoWeek(date),
+      year: thursday.getFullYear(),
+      monday,
+      sunday,
+    };
+  }
+
+  function isoWeekEndDate(year, week) {
+    const januaryFourth = new Date(year, 0, 4, 12);
+    const mondayOffset = (januaryFourth.getDay() + 6) % 7;
+    const firstMonday = new Date(januaryFourth);
+    firstMonday.setDate(januaryFourth.getDate() - mondayOffset);
+    const weekEnd = new Date(firstMonday);
+    weekEnd.setDate(firstMonday.getDate() + (week - 1) * 7 + 6);
+    return weekEnd;
+  }
+
+  function formatWeekRange(weekInfo) {
+    const shortDate = (date) =>
+      `${String(date.getMonth() + 1).padStart(2, "0")}.${String(date.getDate()).padStart(
+        2,
+        "0"
+      )}`;
+    return `${shortDate(weekInfo.monday)}–${shortDate(weekInfo.sunday)}`;
+  }
+
+  function showToast(message) {
+    window.clearTimeout(toastTimer);
+    elements.toast.textContent = message;
+    elements.toast.hidden = false;
+    toastTimer = window.setTimeout(() => {
+      elements.toast.hidden = true;
+    }, 3200);
+  }
+})();

@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="项目周报联动看板，按开发处查阅项目周报。"
+    />
+    <title>项目周报 · WK47</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="overview">
+    <svg class="svg-sprite" aria-hidden="true">
+      <symbol id="icon-grid" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="2"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="2"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="2"></rect>
+        <rect x="14" y="14" width="7" height="7" rx="2"></rect>
+      </symbol>
+      <symbol id="icon-folder" viewBox="0 0 24 24">
+        <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z"></path>
+      </symbol>
+      <symbol id="icon-link" viewBox="0 0 24 24">
+        <path d="M10 13a5 5 0 0 0 7.07.07l2-2a5 5 0 0 0-7.07-7.07l-1.1 1.1"></path>
+        <path d="M14 11a5 5 0 0 0-7.07-.07l-2 2A5 5 0 0 0 12 20l1.1-1.1"></path>
+      </symbol>
+      <symbol id="icon-refresh" viewBox="0 0 24 24">
+        <path d="M20 11a8 8 0 0 0-14.9-3M4 5v5h5"></path>
+        <path d="M4 13a8 8 0 0 0 14.9 3M20 19v-5h-5"></path>
+      </symbol>
+      <symbol id="icon-upload" viewBox="0 0 24 24">
+        <path d="M12 16V4"></path>
+        <path d="m7 9 5-5 5 5"></path>
+        <path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"></path>
+      </symbol>
+      <symbol id="icon-download" viewBox="0 0 24 24">
+        <path d="M12 4v12"></path>
+        <path d="m7 11 5 5 5-5"></path>
+        <path d="M5 19h14"></path>
+      </symbol>
+      <symbol id="icon-arrow" viewBox="0 0 24 24">
+        <path d="M5 12h14"></path>
+        <path d="m14 7 5 5-5 5"></path>
+      </symbol>
+      <symbol id="icon-chevron" viewBox="0 0 24 24">
+        <path d="m9 18 6-6-6-6"></path>
+      </symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24">
+        <path d="m6 6 12 12M18 6 6 18"></path>
+      </symbol>
+      <symbol id="icon-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-4-4"></path>
+      </symbol>
+      <symbol id="icon-check" viewBox="0 0 24 24">
+        <path d="m5 12 4 4L19 6"></path>
+      </symbol>
+      <symbol id="icon-project" viewBox="0 0 24 24">
+        <path d="M4 8.5h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"></path>
+        <path d="M9 8.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2.5"></path>
+        <path d="M4 12.5h16M10 12.5v2h4v-2"></path>
+      </symbol>
+      <symbol id="icon-chart" viewBox="0 0 24 24">
+        <path d="M4 19V5"></path>
+        <path d="M4 19h16"></path>
+        <path d="M8 16v-4M12 16V8M16 16v-6M20 16v-2"></path>
+      </symbol>
+      <symbol id="icon-alert" viewBox="0 0 24 24">
+        <path d="M10.3 4.2 2.8 17.1A2 2 0 0 0 4.5 20h15a2 2 0 0 0 1.7-2.9L13.7 4.2a2 2 0 0 0-3.4 0z"></path>
+        <path d="M12 9v4M12 16.5v.1"></path>
+      </symbol>
+      <symbol id="icon-pause" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M9 8v8M15 8v8"></path>
+      </symbol>
+      <symbol id="icon-people" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3"></circle>
+        <path d="M3.5 19a5.5 5.5 0 0 1 11 0"></path>
+        <path d="M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 3.5 5"></path>
+      </symbol>
+      <symbol id="icon-factory" viewBox="0 0 24 24">
+        <path d="M3 20V10l5 3V10l5 3V6h7v14z"></path>
+        <path d="M7 16h.1M11 16h.1M15 16h.1M7 20v-2h10v2"></path>
+      </symbol>
+      <symbol id="icon-layers" viewBox="0 0 24 24">
+        <path d="m12 3 9 5-9 5-9-5z"></path>
+        <path d="m3 12 9 5 9-5M3 16l9 5 9-5"></path>
+      </symbol>
+      <symbol id="icon-edit" viewBox="0 0 24 24">
+        <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17z"></path>
+        <path d="m13.5 8.5 2 2M4 20v-3"></path>
+      </symbol>
+      <symbol id="icon-star" viewBox="0 0 24 24">
+        <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"></path>
+      </symbol>
+    </svg>
+
+    <header class="app-topnav">
+      <div class="topnav-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <div>
+            <strong>通用照明事业群</strong>
+            <span>TOSPO</span>
+          </div>
+        </div>
+
+        <div class="division-switcher" role="tablist" aria-label="事业部切换">
+          <button
+            class="division-tab is-active"
+            type="button"
+            data-division="commercial"
+            role="tab"
+          >
+            商用照明事业部
+          </button>
+          <button class="division-tab" type="button" data-division="civil" role="tab">
+            民用照明事业部
+          </button>
+        </div>
+
+        <nav class="primary-nav topnav-nav" aria-label="主导航">
+          <button class="nav-item is-active" type="button" data-page="overview">
+            <svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg>
+            <span class="nav-copy">
+              <small>导航一</small>
+              <strong>项目周报</strong>
+            </span>
+          </button>
+          <button class="nav-item" type="button" data-page="archives">
+            <svg class="icon" aria-hidden="true"><use href="#icon-grid"></use></svg>
+            <span class="nav-copy">
+              <small>导航二</small>
+              <strong>开发处</strong>
+            </span>
+          </button>
+          <button class="nav-item" type="button" data-page="watchlist">
+            <svg class="icon" aria-hidden="true"><use href="#icon-star"></use></svg>
+            <span class="nav-copy">
+              <small>导航三</small>
+              <strong>关注项目</strong>
+            </span>
+            <span id="watch-nav-count" class="nav-count" hidden>0</span>
+          </button>
+        </nav>
+
+        <div class="topnav-context">
+          <span id="page-title" class="topnav-page-title">项目周报</span>
+          <div class="period-chip">
+            <span id="top-period">WK47</span>
+            <span class="chip-divider"></span>
+            <span id="top-as-of">11.16–11.22</span>
+            <span class="chip-divider"></span>
+            <span id="top-data-version" class="data-version">数据 WK47</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <a
+            id="wps-link"
+            class="button button-secondary"
+            href="https://www.kdocs.cn/l/cgLUXCKOLbMM"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg class="icon" aria-hidden="true"><use href="#icon-link"></use></svg>
+            WPS 原表
+          </a>
+          <button class="button button-primary" type="button" data-open-sync>
+            <svg class="icon" aria-hidden="true"><use href="#icon-refresh"></use></svg>
+            数据同步
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="app-shell">
+      <main class="workspace">
+
+        <section id="view-overview" class="view is-active" aria-label="项目周报汇总">
+          <div class="page-main overview-page-main">
+          <div class="overview-intro">
+            <div>
+              <p class="section-kicker">PROJECT OVERVIEW</p>
+              <h2>项目全景</h2>
+              <p class="intro-copy">本事业部在研项目的数量、状态、处室与阶段汇总。</p>
+              <div class="overview-meta" aria-label="周报周期">
+                <span id="overview-current-week">WK49</span>
+                <span id="overview-current-range">11.30–12.06</span>
+                <span id="overview-data-version">数据 WK48 · 待同步</span>
+              </div>
+            </div>
+            <div class="intro-note">
+              <span class="intro-note-icon">
+                <svg class="icon" aria-hidden="true"><use href="#icon-project"></use></svg>
+              </span>
+              <span class="intro-note-copy">
+                <small>本期覆盖</small>
+                <strong id="coverage-developers">8 个开发处</strong>
+                <small id="coverage-production">14 个生产处</small>
+              </span>
+            </div>
+          </div>
+
+          <div id="active-filters" class="filter-strip" aria-live="polite"></div>
+          <div class="f-layout">
+            <div id="kpi-grid" class="kpi-grid f-top-band"></div>
+
+            <div class="dashboard-grid dashboard-grid-primary f-main-band">
+              <div class="insight-stack">
+                <section class="panel status-panel" aria-labelledby="status-title">
+                  <div class="panel-heading">
+                    <div class="panel-title-wrap">
+                      <span class="panel-icon">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg>
+                      </span>
+                      <div>
+                        <p class="panel-index">01 / STATUS</p>
+                        <h3 id="status-title">项目状态</h3>
+                      </div>
+                    </div>
+                    <span class="panel-hint">汇总信息</span>
+                  </div>
+                  <div id="status-content" class="status-content"></div>
+                </section>
+
+                <section class="panel level-panel" aria-labelledby="level-title">
+                  <div class="panel-heading">
+                    <div class="panel-title-wrap">
+                      <span class="panel-icon">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-layers"></use></svg>
+                      </span>
+                      <div>
+                        <p class="panel-index">02 / LEVEL</p>
+                        <h3 id="level-title">项目等级</h3>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="level-content" class="level-content"></div>
+                </section>
+              </div>
+
+              <section class="panel" aria-labelledby="developer-title">
+                <div class="panel-heading">
+                  <div class="panel-title-wrap">
+                    <span class="panel-icon">
+                      <svg class="icon" aria-hidden="true"><use href="#icon-people"></use></svg>
+                    </span>
+                    <div>
+                      <p class="panel-index">03 / DEVELOPMENT</p>
+                      <h3 id="developer-title">开发处汇总</h3>
+                    </div>
+                  </div>
+                </div>
+                <div id="developer-content" class="distribution-list"></div>
+              </section>
+            </div>
+
+            <div class="dashboard-grid dashboard-grid-secondary f-lower-band">
+              <section class="panel phase-panel" aria-labelledby="phase-title">
+                <div class="panel-heading">
+                  <div class="panel-title-wrap">
+                    <span class="panel-icon">
+                      <svg class="icon" aria-hidden="true"><use href="#icon-layers"></use></svg>
+                    </span>
+                    <div>
+                      <p class="panel-index">04 / PHASE</p>
+                      <h3 id="phase-title">项目阶段</h3>
+                    </div>
+                  </div>
+                </div>
+                <div id="phase-content" class="phase-list"></div>
+              </section>
+
+              <section class="panel category-panel" aria-labelledby="category-title">
+                <div class="panel-heading">
+                  <div class="panel-title-wrap">
+                    <span class="panel-icon">
+                      <svg class="icon" aria-hidden="true"><use href="#icon-project"></use></svg>
+                    </span>
+                    <div>
+                      <p class="panel-index">05 / CATEGORY</p>
+                      <h3 id="category-title">项目品类</h3>
+                    </div>
+                  </div>
+                </div>
+                <div id="category-content" class="category-visual"></div>
+              </section>
+            </div>
+
+            <section class="panel project-explorer" aria-labelledby="project-explorer-title">
+              <div class="panel-heading project-explorer-heading">
+                <div class="panel-title-wrap">
+                  <span class="panel-icon">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-project"></use></svg>
+                  </span>
+                  <div>
+                    <p class="panel-index">06 / PROJECT DETAILS</p>
+                    <h3 id="project-explorer-title">项目明细</h3>
+                    <p class="panel-description">搜索并选择项目，查看关键信息。</p>
+                  </div>
+                </div>
+                <div class="project-explorer-controls">
+                  <label class="project-search-field">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+                    <input
+                      id="project-detail-search"
+                      type="search"
+                      placeholder="搜索项目名称、NPI 或客户代码"
+                      autocomplete="off"
+                    />
+                  </label>
+                  <div class="select-wrap project-level-filter">
+                    <select id="project-detail-level-filter" aria-label="按项目等级筛选">
+                      <option value="">全部等级</option>
+                      <option value="L1">L1</option>
+                      <option value="L2">L2</option>
+                      <option value="L3">L3</option>
+                    </select>
+                    <svg class="icon select-chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+                  </div>
+                </div>
+              </div>
+              <div class="project-explorer-layout">
+                <div id="project-detail-list" class="project-detail-list"></div>
+                <aside id="project-info-preview" class="project-info-preview"></aside>
+              </div>
+            </section>
+          </div>
+            </div>
+        </section>
+
+        <section id="view-archives" class="view" aria-label="开发处" hidden>
+          <div id="archive-layout" class="two-column-layout">
+            <aside id="office-filter-panel" class="filter-panel office-filter" aria-label="开发处筛选">
+              <div class="filter-panel-head">
+                <span class="filter-panel-icon">
+                  <svg class="icon" aria-hidden="true"><use href="#icon-grid"></use></svg>
+                </span>
+                <div>
+                  <small>DEVELOPMENT</small>
+                  <h2>开发处</h2>
+                </div>
+              </div>
+
+              <div class="filter-section filter-section-offices">
+                <span class="filter-label">选择开发处</span>
+                <div id="office-index" class="office-index"></div>
+              </div>
+
+              <section class="archive-selector-panel" aria-label="项目周报筛选">
+                <div class="selector-field">
+                  <label for="archive-select">选择项目主管</label>
+                  <div class="select-wrap">
+                    <select id="archive-select">
+                      <option value="">全部项目主管</option>
+                    </select>
+                    <svg class="icon select-chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+                  </div>
+                </div>
+                <div class="archive-selector-actions">
+                  <button
+                    id="office-overview-back"
+                    class="button button-secondary archive-clear"
+                    type="button"
+                    hidden
+                  >
+                    返回项目总览
+                  </button>
+                  <button
+                    id="archive-clear"
+                    class="button button-secondary archive-clear"
+                    type="button"
+                    hidden
+                  >
+                    全部开发处
+                  </button>
+                </div>
+              </section>
+
+              <div class="filter-panel-foot">
+                <span class="live-dot"></span>
+                <div>
+                  <strong>项目进度看板</strong>
+                  <span>选择处室与主管查看任务</span>
+                </div>
+              </div>
+            </aside>
+
+            <div class="page-main">
+              <div id="archive-directory" class="archive-directory"></div>
+              <div id="archive-detail" class="archive-detail" hidden></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-watchlist" class="view" aria-label="关注项目" hidden>
+          <div class="two-column-layout">
+            <aside class="filter-panel watch-filter-panel" aria-label="关注项目说明">
+              <div class="filter-panel-head">
+                <span class="filter-panel-icon watch-icon">
+                  <svg class="icon" aria-hidden="true"><use href="#icon-star"></use></svg>
+                </span>
+                <div>
+                  <small>WATCHLIST</small>
+                  <h2>关注项目</h2>
+                </div>
+              </div>
+              <div class="filter-section">
+                <span class="filter-label">关注概况</span>
+                <div id="watch-summary" class="watch-summary"></div>
+              </div>
+              <div class="watch-help">
+                <strong>如何加入关注</strong>
+                <p>从“开发处”打开项目明细，在顶部选择“高亮关注”。项目会自动出现在这里。</p>
+              </div>
+              <div class="filter-panel-foot">
+                <span class="live-dot"></span>
+                <div>
+                  <strong>重点问题跟踪</strong>
+                  <span>高亮项目集中查看</span>
+                </div>
+              </div>
+            </aside>
+            <div class="page-main">
+              <div id="watchlist-content" class="watchlist-content"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="sync-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="sync-title" hidden>
+      <div class="modal-backdrop" data-close-sync></div>
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <p class="section-kicker">DATA SOURCE</p>
+            <h2 id="sync-title">数据同步</h2>
+          </div>
+          <button class="icon-button" type="button" aria-label="关闭" data-close-sync>
+            <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+          </button>
+        </div>
+
+        <div class="source-status">
+          <div class="source-status-mark">
+            <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+          </div>
+          <div>
+            <strong>
+              当前已载入 <span id="modal-division">商用照明事业部</span>
+              · <span id="modal-period">WK48</span> 数据
+            </strong>
+            <p id="modal-source-meta">商用正在运行 (WK47).xlsx</p>
+          </div>
+        </div>
+
+        <div class="sync-step">
+          <span class="step-number">1</span>
+          <div>
+            <strong>在 WPS 中完成本周更新</strong>
+            <p>更新原表后，从 WPS 导出 Excel 文件。</p>
+            <a
+              id="modal-wps-link"
+              class="inline-link"
+              href="https://www.kdocs.cn/l/cgLUXCKOLbMM"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              打开 WPS 原表
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+            </a>
+          </div>
+        </div>
+
+        <div class="sync-step">
+          <span class="step-number">2</span>
+          <div class="upload-step">
+            <strong>导入最新 Excel</strong>
+            <p>选择从 WPS 导出的 .xlsx 或 .xls 文件，开发处与全部项目周报会同步更新。</p>
+            <label class="file-drop" for="workbook-file">
+              <input
+                id="workbook-file"
+                type="file"
+                accept=".xlsx,.xls,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+              />
+              <span class="file-drop-icon">
+                <svg class="icon" aria-hidden="true"><use href="#icon-upload"></use></svg>
+              </span>
+              <span>
+                <strong id="file-drop-title">选择或拖入 Excel 文件</strong>
+                <small id="file-drop-detail">支持 .xlsx / .xls，文件仅在本机浏览器中解析</small>
+              </span>
+            </label>
+            <p id="import-message" class="import-message" aria-live="polite"></p>
+            <div class="modal-actions">
+              <button id="reset-data" class="button button-quiet" type="button">
+                恢复内置 WK47 数据
+              </button>
+              <button id="import-data" class="button button-primary" type="button" disabled>
+                <svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg>
+                导入并更新看板
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sync-note">
+          <strong>更新方式说明</strong>
+          <p>
+            WPS 共享链接受登录与跨站限制，网页无法直接读取其中的表格内容。每次在 WPS 保存并导出后，重新导入一次即可完成整站联动。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="completion-modal"
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="completion-title"
+      hidden
+    >
+      <div class="modal-backdrop" data-close-completion></div>
+      <div class="modal-card completion-modal-card">
+        <div class="completion-modal-icon">
+          <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+        </div>
+        <p class="section-kicker">COMPLETION CONFIRMATION</p>
+        <h2 id="completion-title">确认项目完成</h2>
+        <p id="completion-description" class="completion-modal-copy">
+          确认后，该项目会在任务看板和项目明细中显示“已完成确认”。
+        </p>
+        <div class="modal-actions">
+          <button class="button button-quiet" type="button" data-close-completion>取消</button>
+          <button id="confirm-completion" class="button button-primary" type="button">
+            确认完成
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="vendor/xlsx.full.min.js"></script>
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

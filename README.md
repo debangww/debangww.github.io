@@ -1,0 +1,56 @@
+# 通用照明事业群项目周报
+
+GitHub Pages 地址：
+
+https://debangww.github.io/
+
+## 当前内容
+
+- 商用照明事业部、民用照明事业部项目周报
+- 项目全景、开发处项目总览、项目明细、关注项目
+- WPS 数据导入、红色字体保留、完成确认与数据校验
+
+## 一键发布
+
+默认发布目录：
+
+```text
+..\wps-1-ai\outputs\commercial-weekly-dashboard
+```
+
+在仓库目录运行：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\publish-site.ps1
+```
+
+也可以直接双击：
+
+```text
+发布网页.cmd
+```
+
+发布其他静态网页：
+
+```powershell
+.\tools\publish-site.ps1 -SourcePath "D:\path\to\your-site" -Message "更新网页内容"
+```
+
+脚本会复制静态文件、创建 Git 提交并推送到 `main` 分支。每次发布都会保留在 Git 历史中，可随时回退。
+
+## 目录说明
+
+```text
+index.html          网页入口
+app.js              页面交互
+styles.css          页面样式
+data.js             当前周报数据
+vendor/             Excel 解析组件
+tools/              发布维护脚本
+```
+
+## 注意
+
+- 当前数据来自 WPS 导出文件，网页端重新导入 WPS 文件后，再执行一键发布即可更新外网页面。
+- `data.js` 已内置当前周报数据。
+- GitHub Pages 部署完成后通常需要约 1 分钟生效。
