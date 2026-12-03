@@ -2313,11 +2313,10 @@
             .map(normalizeContentLine)
             .filter(Boolean)
         );
-        const existingNewLines = newLinesFor(project, "coordination");
         const newLineKeys = [
           ...new Set(
             serialized.lineKeys.filter(
-              (line) => existingNewLines.has(line) || !sourceLineKeys.has(line)
+              (line) => !sourceLineKeys.has(line)
             )
           ),
         ];
@@ -2326,6 +2325,7 @@
           segments: serialized.segments,
           newLines: newLineKeys,
           updatedAt: new Date().toISOString(),
+          period: state.data.meta.period,
         });
       }
       const now = new Date();
@@ -3536,40 +3536,69 @@
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
+  function manualEditMatchesPeriod(record, period) {
+    if (!record || typeof record === "string") {
+      return false;
+    }
+    if (record.period) {
+      return record.period === period;
+    }
+    if (record.updatedAt) {
+      const updatedAt = new Date(record.updatedAt);
+      if (!Number.isNaN(updatedAt.getTime())) {
+        const week = isoWeekInfo(updatedAt);
+        return `WK${String(week.week).padStart(2, "0")}` === period;
+      }
+    }
+    return false;
+  }
+
+  function projectHasModifiedTask(project, dataset) {
+    const editRecord =
+      state.manualEdits?.[projectIdentity(project)] ||
+      state.manualEdits?.[legacyProjectIdentity(project)];
+    return manualEditMatchesPeriod(
+      editRecord?.coordination,
+      dataset.meta.period
+    );
+  }
+
+  function modifiedTaskTextForProject(project, dataset) {
+    const editRecord =
+      state.manualEdits?.[projectIdentity(project)] ||
+      state.manualEdits?.[legacyProjectIdentity(project)];
+    const record = editRecord?.coordination;
+    if (!manualEditMatchesPeriod(record, dataset.meta.period)) {
+      return "";
+    }
+    if (!record.text) {
+      return "";
+    }
+    const sourceLines = new Set(
+      coordinationSourceText(project)
+        .split(/\r?\n/)
+        .map(normalizeContentLine)
+        .filter(Boolean)
+    );
+    const changedLines = String(record.text)
+      .split(/\r?\n/)
+      .filter((line) => {
+        const normalized = normalizeContentLine(line);
+        return normalized && !sourceLines.has(normalized);
+      });
+    return changedLines.length
+      ? changedLines.join("\n")
+      : record.text;
+  }
+
   function exportWeeklyWorkbook() {
     if (!window.XLSX) {
       showToast("Excel 导出组件未加载，无法导出。");
       return;
     }
-    const headers = [
-      "事业部",
-      "NPI管理序号",
-      "飞讯号",
-      "项目名称",
-      "客户代码",
-      "项目品类",
-      "开发处",
-      "项目主管",
-      "NPI专员",
-      "项目等级",
-      "项目等级(Ⅰ-Ⅴ)",
-      "项目阶段",
-      "项目状态",
-      "立项/企划时间",
-      "客户要求完成时间",
-      "承诺完成时间",
-      "本周预测",
-      "实际完成项目时间",
-      "剩余管理天数",
-      "项目风险预兆",
-      "风险影响",
-      "责任部门",
-      "后延问题",
-      "任务",
-      "完成确认",
-      "数据来源",
-    ];
-    const divisionKeys = ["commercial", "civil"];
+    const headers = ["项目号", "项目名称", "修改过的任务"];
+    const divisionKeys = [...MAINTAINED_DIVISION_KEYS];
+    let modifiedProjectCount = 0;
 
     try {
       const workbook = window.XLSX.utils.book_new();
@@ -3578,9 +3607,18 @@
         if (!dataset) {
           return;
         }
-        const rows = dataset.projects
+        const modifiedProjects = dataset.projects
           .filter((project) => valueToText(project.name).trim())
-          .map((project) => {
+          .map((project) => ({
+            project,
+            modified: projectHasModifiedTask(project, dataset),
+          }))
+          .filter(({ modified }) => modified);
+        if (!modifiedProjects.length) {
+          return;
+        }
+        modifiedProjectCount += modifiedProjects.length;
+        const rows = modifiedProjects.map(({ project }) => {
             const actualCompletion = evaluateActualCompletionDate(
               rawValue(project, FIELD_ALIASES.actualProjectDate)
             );
@@ -3629,61 +3667,51 @@
                 "责任分类/现象"
               ),
               "后延问题": rawValue(project, FIELD_ALIASES.issue),
-              "任务": coordinationTextForProject(project),
+              "任务": modifiedTaskTextForProject(project, dataset),
               "完成确认": isCompletionConfirmed(project)
                 ? "已完成确认"
                 : "未确认",
               "数据来源": dataset.meta.sourceName || "",
             };
           });
-        const worksheet = window.XLSX.utils.json_to_sheet(rows, {
+        const exportRows = rows.map((row) => ({
+          "项目号": row["NPI管理序号"],
+          "项目名称": row["项目名称"],
+          "修改过的任务": row["任务"],
+        }));
+        const worksheet = window.XLSX.utils.json_to_sheet(exportRows, {
           header: headers,
         });
-        worksheet["!cols"] = headers.map((header) => ({
-          wch:
-            header === "任务" || header === "后延问题"
-              ? 52
-              : Math.max(12, Math.min(24, header.length * 2 + 4)),
-        }));
+        worksheet["!cols"] = [{ wch: 16 }, { wch: 46 }, { wch: 90 }];
         worksheet["!autofilter"] = {
           ref: `A1:${window.XLSX.utils.encode_col(headers.length - 1)}${Math.max(
             1,
-            rows.length + 1
+            exportRows.length + 1
           )}`,
         };
         window.XLSX.utils.book_append_sheet(
           workbook,
           worksheet,
-          dataset.meta.divisionName.slice(0, 31)
+          "修改任务"
         );
       });
 
-      const now = new Date();
-      const timeLabel = new Intl.DateTimeFormat("zh-CN", {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(now);
-      const instructions = window.XLSX.utils.aoa_to_sheet([
-        ["项目周报更新文件"],
-        ["导出时间", timeLabel],
-        ["用途", "导出网页中的最新项目数据与协调事项修改。"],
-        ["下一步", "将本文件上传至对应的 WPS 共享文档，并完成版本更新。"],
-        ["说明", "未填写项目名称的记录不会导出。"],
-      ]);
-      instructions["!cols"] = [{ wch: 18 }, { wch: 72 }];
-      window.XLSX.utils.book_append_sheet(workbook, instructions, "导出说明");
+      if (!modifiedProjectCount) {
+        showToast("当前没有在平台修改过的项目，无需导出。");
+        return;
+      }
 
+      const now = new Date();
       const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(
         2,
         "0"
       )}${String(now.getDate()).padStart(2, "0")}_${String(
         now.getHours()
       ).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
-      window.XLSX.writeFile(workbook, `项目周报_更新_${stamp}.xlsx`);
-      showToast("Excel 已导出，请上传至 WPS 共享文档完成云端更新。");
+      window.XLSX.writeFile(workbook, `项目周报_修改项_${stamp}.xlsx`);
+      showToast(
+        `已导出 ${modifiedProjectCount} 个平台修改项目，请上传至 WPS 完成云端更新。`
+      );
     } catch (error) {
       console.error(error);
       showToast("Excel 导出失败，请稍后重试。");
