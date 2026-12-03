@@ -6738,6 +6738,38 @@ textarea {
   box-shadow: 0 0 0 3px rgb(35 79 218 / 8%);
 }
 
+.coordination-editor.is-read-only {
+  color: var(--ink-2);
+  cursor: default;
+  background: transparent;
+  border-color: transparent;
+}
+
+.coordination-editor.is-read-only:hover,
+.coordination-editor.is-read-only:focus {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.readonly-division-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 0.5625rem;
+  color: #536176;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--slate-soft);
+  border: 1px solid rgb(83 97 118 / 14%);
+  border-radius: 0.5rem;
+}
+
+.readonly-division-status[hidden] {
+  display: none;
+}
+
 .coordination-edit-line {
   display: inline;
   white-space: pre-wrap;

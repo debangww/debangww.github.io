@@ -173,6 +173,7 @@
   ];
   const RISK_FIELD_ORDER = ["项目风险预兆", "风险影响", "责任部门"];
   const EDITABLE_SECTIONS = new Set(["coordination"]);
+  const MAINTAINED_DIVISION_KEYS = new Set(["commercial"]);
 
   const initialGroupData = loadInitialGroupData();
   const initialDivisionKey =
@@ -331,6 +332,7 @@
     const currentWeekLabel = `WK${String(currentWeek.week).padStart(2, "0")}`;
     const currentWeekRange = formatWeekRange(currentWeek);
     const isStale = currentWeek.year !== dataWeek.year || currentWeek.week !== dataWeek.week;
+    const maintenanceEnabled = isCurrentDivisionMaintained();
 
     document.title = "项目周报";
     setText("top-period", currentWeekLabel);
@@ -354,7 +356,18 @@
       `${meta.sourceName} · 数据时间 ${formatDateTime(meta.sourceUpdatedAt)}`
     );
     document.getElementById("wps-link").href = meta.wpsUrl;
+    document.getElementById("wps-link").hidden = !maintenanceEnabled;
     document.getElementById("modal-wps-link").href = meta.wpsUrl;
+    const syncButton = document.querySelector("[data-open-sync]");
+    if (syncButton) {
+      syncButton.hidden = !maintenanceEnabled;
+      syncButton.disabled = !maintenanceEnabled;
+    }
+    const readOnlyStatus = document.getElementById("readonly-division-status");
+    if (readOnlyStatus) {
+      readOnlyStatus.hidden = maintenanceEnabled;
+      readOnlyStatus.textContent = `${divisionName} · 仅查看`;
+    }
     document.querySelectorAll(".division-tab").forEach((tab) => {
       const active = tab.dataset.division === state.activeDivisionKey;
       tab.classList.toggle("is-active", active);
@@ -372,6 +385,10 @@
     document
       .getElementById("overview-data-version")
       ?.classList.toggle("is-stale", isStale);
+  }
+
+  function isCurrentDivisionMaintained() {
+    return MAINTAINED_DIVISION_KEYS.has(state.activeDivisionKey);
   }
 
   function renderAll() {
@@ -1500,6 +1517,7 @@
       RISK_MANAGEMENT_COLUMNS[state.activeDivisionKey] || {};
     const newRiskLines = newLinesFor(project, "risk");
     const projectIsWatched = isWatched(project);
+    const maintenanceEnabled = isCurrentDivisionMaintained();
     const completionConfirmed = isCompletionConfirmed(project);
     const actualCompletion = evaluateActualCompletionDate(
       rawValue(project, FIELD_ALIASES.actualProjectDate)
@@ -1570,7 +1588,9 @@
             ${projectIsWatched ? "已高亮关注" : "高亮关注"}
           </button>
           ${
-            completionConfirmed
+            !maintenanceEnabled
+              ? '<span class="readonly-division-status">仅查看</span>'
+              : completionConfirmed
               ? '<button class="completion-toggle is-confirmed" type="button" data-confirm-completion data-completion-action="undo"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-close"></use></svg>撤销完成</button>'
               : '<button class="completion-toggle" type="button" data-confirm-completion><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-check"></use></svg>确认完成</button>'
           }
@@ -1893,6 +1913,7 @@
   }
 
   function renderCoordinationPanel(project) {
+    const maintenanceEnabled = isCurrentDivisionMaintained();
     const manualCoordination = getManualEditRecord(project, "coordination");
     const coordinationText =
       manualCoordination?.text || coordinationSourceText(project);
@@ -1932,10 +1953,14 @@
                 : ""
             }
             ${renderWpsMaintenanceLink()}
-            <span class="coordination-autosave-badge">
-              <i aria-hidden="true"></i>
-              本地自动保存
-            </span>
+            ${
+              maintenanceEnabled
+                ? `<span class="coordination-autosave-badge">
+                    <i aria-hidden="true"></i>
+                    本地自动保存
+                  </span>`
+                : '<span class="readonly-division-status">只读</span>'
+            }
           </div>
         </div>
         <div class="coordination-list">
@@ -1944,16 +1969,24 @@
           }">
             <div class="coordination-item-head">
               <span>任务</span>
-              <small data-coordination-status>点击文字直接编辑；云端更新请导出 Excel 后上传 WPS</small>
+              <small ${
+                maintenanceEnabled ? "data-coordination-status" : ""
+              }>${
+                maintenanceEnabled
+                  ? "点击文字直接编辑；云端更新请导出 Excel 后上传 WPS"
+                  : "民用照明事业部仅查看，不进行维护"
+              }</small>
             </div>
             <div
-              class="coordination-editor"
-              contenteditable="true"
+              class="coordination-editor ${
+                maintenanceEnabled ? "" : "is-read-only"
+              }"
+              contenteditable="${maintenanceEnabled ? "true" : "false"}"
               role="textbox"
               aria-label="协调事项，点击文字直接编辑"
               aria-multiline="true"
               spellcheck="false"
-              data-coordination-editor
+              ${maintenanceEnabled ? "data-coordination-editor" : ""}
             >${lines
               .map((segments, index) => {
                 const lineText = segments
@@ -1982,6 +2015,9 @@
   }
 
   function renderWpsMaintenanceLink() {
+    if (!isCurrentDivisionMaintained()) {
+      return "";
+    }
     const wpsUrl =
       state.data.meta.wpsUrl || "https://www.kdocs.cn/l/cgLUXCKOLbMM";
     return `
