@@ -44,6 +44,20 @@
       "民用灯具开发二组",
     ],
   };
+  const DELAY_RESPONSIBILITY_COLUMNS = {
+    commercial: {
+      后延问题: "AO",
+      责任部门: "AP",
+      责任人: "AQ",
+      "责任分类/现象": "AR",
+    },
+    civil: {
+      后延问题: "AN",
+      责任部门: "AO",
+      责任人: "AP",
+      "责任分类/现象": "AQ",
+    },
+  };
   const STATUS_META = {
     项目计划中: {
       color: "var(--brand)",
@@ -246,7 +260,10 @@
       const stored = window.localStorage.getItem(GROUP_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (isValidGroup(parsed)) {
+        if (
+          isValidGroup(parsed) &&
+          groupPeriodNumber(parsed) >= groupPeriodNumber(EMBEDDED_GROUP)
+        ) {
           return parsed;
         }
       }
@@ -254,6 +271,16 @@
       console.warn("Stored dashboard group could not be loaded.", error);
     }
     return cloneData(EMBEDDED_GROUP);
+  }
+
+  function groupPeriodNumber(group) {
+    return Math.max(
+      0,
+      ...Object.values(group?.divisions || {}).map((dataset) => {
+        const match = String(dataset?.meta?.period || "").match(/\d+/);
+        return match ? Number(match[0]) : 0;
+      })
+    );
   }
 
   function cloneData(value) {
@@ -1790,7 +1817,17 @@
   function renderDelayResponsibilityFieldGroup(project) {
     const sourceFields = project.sourceFields || {};
     const sourceEntries = Object.entries(sourceFields);
-    const findField = (label, requiredSection = "") => {
+    const delayColumns =
+      DELAY_RESPONSIBILITY_COLUMNS[state.activeDivisionKey] || {};
+    const findField = (label, requiredSection = "", preferredColumn = "") => {
+      const preferred = sourceFields[preferredColumn];
+      if (
+        preferred &&
+        normalizeLabel(preferred.label) === normalizeLabel(label) &&
+        (!requiredSection || preferred.section === requiredSection)
+      ) {
+        return [preferredColumn, preferred];
+      }
       return (
         sourceEntries.find(([, field]) => {
           return (
@@ -1801,13 +1838,17 @@
       );
     };
     const fieldSpecs = [
-      ["后延问题", ""],
-      ["责任部门", "延期责任管理"],
-      ["责任人", "延期责任管理"],
-      ["责任分类/现象", "延期责任管理"],
+      ["后延问题", "", delayColumns["后延问题"]],
+      ["责任部门", "延期责任管理", delayColumns["责任部门"]],
+      ["责任人", "延期责任管理", delayColumns["责任人"]],
+      [
+        "责任分类/现象",
+        "延期责任管理",
+        delayColumns["责任分类/现象"],
+      ],
     ];
-    const fields = fieldSpecs.map(([label, requiredSection]) => {
-      const sourceEntry = findField(label, requiredSection);
+    const fields = fieldSpecs.map(([label, requiredSection, preferredColumn]) => {
+      const sourceEntry = findField(label, requiredSection, preferredColumn);
       return [
         sourceEntry?.[1]?.label || label,
         valueToText(sourceEntry?.[1]?.value),
@@ -2038,6 +2079,18 @@
       values.get(normalizeLabel(label)) ||
         (hasSourceRiskFields ? "" : rawValue(project, [label])),
     ]);
+  }
+
+  function delayResponsibilitySourceValue(project, label) {
+    const columns =
+      DELAY_RESPONSIBILITY_COLUMNS[state.activeDivisionKey] || {};
+    const column = columns[label];
+    const field = project.sourceFields?.[column];
+    return field &&
+      normalizeLabel(field.label) === normalizeLabel(label) &&
+      field.section === "延期责任管理"
+      ? valueToText(field.value)
+      : "";
   }
 
   function coordinationTextForProject(project) {
@@ -2309,14 +2362,16 @@
   }
 
   function isCompletionConfirmed(project) {
-    return Boolean(
+    const entry =
       state.completionConfirmations[projectIdentity(project)] ||
-        state.completionConfirmations[legacyProjectIdentity(project)]
-    );
+      state.completionConfirmations[legacyProjectIdentity(project)];
+    return Boolean(entry && entry.period === state.data.meta.period);
   }
 
   function updateCompletionResetControl() {
-    const count = Object.keys(state.completionConfirmations || {}).length;
+    const count = Object.values(state.completionConfirmations || {}).filter(
+      (entry) => entry?.period === state.data.meta.period
+    ).length;
     elements.undoAllCompletions.hidden = count === 0;
     elements.undoAllCompletions.title =
       count > 0
@@ -2325,7 +2380,9 @@
   }
 
   function clearAllCompletionConfirmations() {
-    const count = Object.keys(state.completionConfirmations || {}).length;
+    const count = Object.values(state.completionConfirmations || {}).filter(
+      (entry) => entry?.period === state.data.meta.period
+    ).length;
     state.completionConfirmations = {};
     window.localStorage.setItem(COMPLETION_STORAGE_KEY, "{}");
     closeCompletionModal();
@@ -2378,6 +2435,7 @@
     } else {
       state.completionConfirmations[projectIdentity(project)] = {
         confirmedAt: new Date().toISOString(),
+        period: state.data.meta.period,
       };
       delete state.completionConfirmations[legacyProjectIdentity(project)];
     }
@@ -2556,7 +2614,10 @@
       "任务",
       "项目风险预兆",
       "风险影响",
-      "责任部门",
+      "风险责任部门",
+      "延期责任部门",
+      "延期责任人",
+      "责任分类/现象",
       "后延问题",
     ];
     const labels = [
@@ -3496,10 +3557,19 @@
                 riskManagementFields(project).find(
                   ([label]) => label === "风险影响"
                 )?.[1] || "",
-              "责任部门":
+              "风险责任部门":
                 riskManagementFields(project).find(
                   ([label]) => label === "责任部门"
                 )?.[1] || "",
+              "延期责任部门": delayResponsibilitySourceValue(
+                project,
+                "责任部门"
+              ),
+              "延期责任人": delayResponsibilitySourceValue(project, "责任人"),
+              "责任分类/现象": delayResponsibilitySourceValue(
+                project,
+                "责任分类/现象"
+              ),
               "后延问题": rawValue(project, FIELD_ALIASES.issue),
               "任务": coordinationTextForProject(project),
               "完成确认": isCompletionConfirmed(project)
