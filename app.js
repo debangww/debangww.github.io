@@ -58,6 +58,18 @@
       "责任分类/现象": "AQ",
     },
   };
+  const RISK_MANAGEMENT_COLUMNS = {
+    commercial: {
+      项目风险预兆: "BA",
+      风险影响: "BB",
+      责任部门: "BC",
+    },
+    civil: {
+      项目风险预兆: "AX",
+      风险影响: "AY",
+      责任部门: "AZ",
+    },
+  };
   const STATUS_META = {
     项目计划中: {
       color: "var(--brand)",
@@ -1484,6 +1496,8 @@
     const next = developerPeers[(peerIndex + 1) % developerPeers.length];
     const delayDays = project.delayDays;
     const riskFields = riskManagementFields(project);
+    const riskColumns =
+      RISK_MANAGEMENT_COLUMNS[state.activeDivisionKey] || {};
     const newRiskLines = newLinesFor(project, "risk");
     const projectIsWatched = isWatched(project);
     const completionConfirmed = isCompletionConfirmed(project);
@@ -1716,7 +1730,9 @@
                   return `
                     <div class="risk-management-item ${
                       itemIsNew ? "is-new-group" : ""
-                    }">
+                    }" data-source-column="${escapeAttr(
+                      riskColumns[label] || ""
+                    )}">
                       <span>${escapeHTML(label)}</span>
                       <p>${renderSourceHighlightedLines(
                         project,
@@ -2079,21 +2095,12 @@
   }
 
   function riskManagementFields(project) {
-    const sourceRiskFields = Object.values(project.sourceFields || {}).filter(
-      (field) => field?.section === "风险管理"
-    );
-    const hasSourceRiskFields = sourceRiskFields.length > 0;
-    const values = new Map(
-      sourceRiskFields.map((field) => [
-        normalizeLabel(field.label),
-        valueToText(field.value),
-      ])
-    );
-    return RISK_FIELD_ORDER.map((label) => [
-      label,
-      values.get(normalizeLabel(label)) ||
-        (hasSourceRiskFields ? "" : rawValue(project, [label])),
-    ]);
+    const columns =
+      RISK_MANAGEMENT_COLUMNS[state.activeDivisionKey] || {};
+    return RISK_FIELD_ORDER.map((label) => {
+      const field = project.sourceFields?.[columns[label]];
+      return [label, valueToText(field?.value)];
+    });
   }
 
   function delayResponsibilitySourceValue(project, label) {
