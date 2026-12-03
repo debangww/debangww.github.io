@@ -230,6 +230,7 @@
   };
 
   let toastTimer = null;
+  let coordinationSaveTimer = null;
 
   init();
 
@@ -1475,6 +1476,8 @@
     ]
       .filter(Boolean)
       .join(" / ");
+    const npiSpecialist =
+      rawValue(project, FIELD_ALIASES.specialist) || "待补充";
     const projectFacts = [
       ["项目阶段", canonicalStage(project.stage)],
       ["项目品类", project.category || "未标注"],
@@ -1536,9 +1539,15 @@
         </div>
         <article class="dossier-hero">
         <div class="dossier-topline">
-          <span class="dossier-code">${escapeHTML(displayProjectId(project))} / ${escapeHTML(
-            project.developer
-          )}</span>
+          <span class="dossier-hero-meta">
+            <span class="dossier-code">${escapeHTML(displayProjectId(project))}</span>
+            <span class="dossier-meta-item">
+              <svg class="icon" aria-hidden="true"><use href="#icon-people"></use></svg>
+              NPI · ${escapeHTML(npiSpecialist)}
+            </span>
+            <span class="dossier-meta-item">项目等级 · ${escapeHTML(level || "未标注")}</span>
+            <span class="dossier-meta-item">${escapeHTML(project.developer)}</span>
+          </span>
           <span class="dossier-status-group">
             ${
               completionConfirmed
@@ -1830,14 +1839,25 @@
   }
 
   function renderCoordinationPanel(project) {
-    const coordinationFields = Object.entries(project.raw || {}).filter(([label, value]) => {
-      return (
-        state.data.fieldSections?.[label] === "协调事项" && valueToText(value).trim()
-      );
-    });
-    const manualCoordination = getManualEdit(project, "coordination");
-    const coordinationText = coordinationTextForProject(project);
-    const newCoordinationLines = newLinesFor(project, "coordination");
+    const manualCoordination = getManualEditRecord(project, "coordination");
+    const coordinationText =
+      manualCoordination?.text || coordinationSourceText(project);
+    const newCoordinationLines = new Set([
+      ...newLinesFor(project, "coordination"),
+      ...(manualCoordination?.newLines || []),
+    ]);
+    const storedSegments = manualCoordination?.segments;
+    const sourceSegments =
+      Array.isArray(storedSegments) && storedSegments.length
+        ? storedSegments
+        : sourceTextSegments(project, "任务", coordinationText);
+    const sourceLines = splitSourceSegments(sourceSegments);
+    const lines = sourceLines.length ? sourceLines : [[]];
+    const hasNewLines = lines.some((line) =>
+      newCoordinationLines.has(
+        normalizeContentLine(line.map((segment) => segment.text).join(""))
+      )
+    );
 
     return `
       <section class="panel coordination-panel">
@@ -1853,63 +1873,54 @@
           </div>
           <div class="panel-heading-actions">
             ${
-              newCoordinationLines.size
+              hasNewLines
                 ? '<span class="new-section-badge">含新增</span>'
                 : ""
             }
-            ${renderEditButton(project, "coordination")}
+            <span class="coordination-autosave-badge">
+              <i aria-hidden="true"></i>
+              本地自动保存
+            </span>
           </div>
         </div>
-        <div class="editable-content" data-edit-content="coordination">
-          ${
-            manualCoordination !== undefined
-              ? `<div class="coordination-list">
-                  <div class="coordination-item ${
-                    coordinationText
-                      .split(/\r?\n/)
-                      .some((line) =>
-                        newCoordinationLines.has(normalizeContentLine(line))
-                      )
-                      ? "is-new-group"
-                      : ""
-                  }">
-                    <span>任务</span>
-                    <p>${renderHighlightedLines(
-                      coordinationText,
-                      newCoordinationLines
-                    )}</p>
-                  </div>
-                </div>`
-              : coordinationFields.length
-                ? `<div class="coordination-list">
-                    ${coordinationFields
-                      .map(
-                        ([label, value]) => {
-                          const text = valueToText(value);
-                          const itemIsNew = text
-                            .split(/\r?\n/)
-                            .some((line) =>
-                              newCoordinationLines.has(normalizeContentLine(line))
-                            );
-                          return `
-                            <div class="coordination-item ${
-                              itemIsNew ? "is-new-group" : ""
-                            }">
-                              <span>${escapeHTML(label)}</span>
-                              <p>${renderSourceHighlightedLines(
-                                project,
-                                label,
-                                text,
-                                newCoordinationLines
-                              )}</p>
-                            </div>
-                          `;
-                        }
-                      )
-                      .join("")}
-                  </div>`
-                : '<p class="empty-risk">本期周报未记录协调事项。</p>'
-          }
+        <div class="coordination-list">
+          <div class="coordination-item coordination-item-editable ${
+            hasNewLines ? "is-new-group" : ""
+          }">
+            <div class="coordination-item-head">
+              <span>任务</span>
+              <small data-coordination-status>点击文字直接编辑；云端更新请导出 Excel 后上传 WPS</small>
+            </div>
+            <div
+              class="coordination-editor"
+              contenteditable="true"
+              role="textbox"
+              aria-label="协调事项，点击文字直接编辑"
+              aria-multiline="true"
+              spellcheck="false"
+              data-coordination-editor
+            >${lines
+              .map((segments, index) => {
+                const lineText = segments
+                  .map((segment) => segment.text)
+                  .join("");
+                const isNew = newCoordinationLines.has(
+                  normalizeContentLine(lineText)
+                );
+                const content = lineText
+                  ? renderSourceSegments(segments) +
+                    (isNew
+                      ? '<em class="new-badge" contenteditable="false">新增</em>'
+                      : "")
+                  : "<br>";
+                return `<span class="coordination-edit-line ${
+                  isNew ? "is-new" : ""
+                }">${content}</span>${
+                  index < lines.length - 1 ? "<br>" : ""
+                }`;
+              })
+              .join("")}</div>
+          </div>
         </div>
       </section>
     `;
@@ -1957,10 +1968,21 @@
   }
 
   function getManualEdit(project, section) {
+    return getManualEditRecord(project, section)?.text;
+  }
+
+  function getManualEditRecord(project, section) {
     const edits =
       state.manualEdits?.[projectIdentity(project)] ||
       state.manualEdits?.[legacyProjectIdentity(project)];
-    return edits && typeof edits[section] === "string" ? edits[section] : undefined;
+    const value = edits?.[section];
+    if (typeof value === "string") {
+      return { text: value, segments: null, newLines: [] };
+    }
+    if (value && typeof value === "object" && typeof value.text === "string") {
+      return value;
+    }
+    return undefined;
   }
 
   function setManualEdit(project, section, value) {
@@ -1969,6 +1991,24 @@
       state.manualEdits[identity] = {};
     }
     state.manualEdits[identity][section] = value;
+    window.localStorage.setItem(EDITS_STORAGE_KEY, JSON.stringify(state.manualEdits));
+  }
+
+  function removeManualEdit(project, section) {
+    const identity = projectIdentity(project);
+    if (state.manualEdits[identity]) {
+      delete state.manualEdits[identity][section];
+      if (!Object.keys(state.manualEdits[identity]).length) {
+        delete state.manualEdits[identity];
+      }
+    }
+    const legacyIdentity = legacyProjectIdentity(project);
+    if (state.manualEdits[legacyIdentity]) {
+      delete state.manualEdits[legacyIdentity][section];
+      if (!Object.keys(state.manualEdits[legacyIdentity]).length) {
+        delete state.manualEdits[legacyIdentity];
+      }
+    }
     window.localStorage.setItem(EDITS_STORAGE_KEY, JSON.stringify(state.manualEdits));
   }
 
@@ -2005,6 +2045,10 @@
     if (manual !== undefined) {
       return manual;
     }
+    return coordinationSourceText(project);
+  }
+
+  function coordinationSourceText(project) {
     return Object.entries(project.raw || {})
       .filter(([label, value]) => {
         return (
@@ -2016,6 +2060,184 @@
         return label === "任务" ? text : `${label}：${text}`;
       })
       .join("\n\n");
+  }
+
+  function computedColorAsHex(element) {
+    if (!element) {
+      return null;
+    }
+    const value = window.getComputedStyle(element).color;
+    const match = value.match(
+      /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/
+    );
+    if (!match) {
+      return null;
+    }
+    const hex = `#${[match[1], match[2], match[3]]
+      .map((channel) => Number(channel).toString(16).padStart(2, "0"))
+      .join("")}`;
+    return isRedColor(hex) ? hex : null;
+  }
+
+  function serializeCoordinationEditor(editor) {
+    const rawLines = [[]];
+    const currentLine = () => rawLines[rawLines.length - 1];
+
+    const appendText = (text, color) => {
+      String(text || "")
+        .replaceAll("\u00a0", " ")
+        .split(/\r?\n/)
+        .forEach((part, index) => {
+          if (index > 0) {
+            rawLines.push([]);
+          }
+          if (part) {
+            currentLine().push({ text: part, color });
+          }
+        });
+    };
+
+    const visit = (node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const parent = node.parentElement;
+        if (parent?.closest(".new-badge")) {
+          return;
+        }
+        appendText(node.nodeValue, computedColorAsHex(parent));
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) {
+        return;
+      }
+      if (node.matches(".new-badge")) {
+        return;
+      }
+      if (node.tagName === "BR") {
+        rawLines.push([]);
+        return;
+      }
+      const isBlock =
+        node !== editor && ["DIV", "P", "LI"].includes(node.tagName);
+      if (isBlock && currentLine().some((segment) => segment.text.trim())) {
+        rawLines.push([]);
+      }
+      [...node.childNodes].forEach(visit);
+    };
+
+    [...editor.childNodes].forEach(visit);
+    while (rawLines.length > 1 && !rawLines[0].some((segment) => segment.text.trim())) {
+      rawLines.shift();
+    }
+    while (
+      rawLines.length > 1 &&
+      !rawLines[rawLines.length - 1].some((segment) => segment.text.trim())
+    ) {
+      rawLines.pop();
+    }
+
+    const lines = rawLines.map((segments) =>
+      segments.filter((segment) => segment.text)
+    );
+    const text = lines
+      .map((segments) => segments.map((segment) => segment.text).join(""))
+      .join("\n")
+      .trim();
+    const segments = [];
+    lines.forEach((lineSegments, index) => {
+      if (index > 0) {
+        segments.push({ text: "\n", color: null });
+      }
+      segments.push(...lineSegments);
+    });
+    return {
+      text,
+      segments,
+      lines,
+      lineKeys: lines
+        .map((segments) =>
+          normalizeContentLine(
+            segments.map((segment) => segment.text).join("")
+          )
+        )
+        .filter(Boolean),
+    };
+  }
+
+  function setCoordinationStatus(editor, message, stateName = "") {
+    const status = editor
+      .closest(".coordination-item")
+      ?.querySelector("[data-coordination-status]");
+    if (status) {
+      status.textContent = message;
+    }
+    const badge = document.querySelector(".coordination-autosave-badge");
+    if (badge) {
+      badge.dataset.state = stateName;
+    }
+  }
+
+  function saveCoordinationEditor(editor) {
+    window.clearTimeout(coordinationSaveTimer);
+    coordinationSaveTimer = null;
+    const project = currentProject();
+    if (!project || !editor?.isConnected) {
+      return;
+    }
+    const serialized = serializeCoordinationEditor(editor);
+    const sourceText = coordinationSourceText(project).trim();
+    const currentRecord = getManualEditRecord(project, "coordination");
+    const currentText = (currentRecord?.text || sourceText).trim();
+    if (serialized.text === currentText) {
+      setCoordinationStatus(editor, "没有需要保存的修改");
+      return;
+    }
+
+    try {
+      if (serialized.text === sourceText) {
+        removeManualEdit(project, "coordination");
+      } else {
+        const sourceLineKeys = new Set(
+          sourceText
+            .split(/\r?\n/)
+            .map(normalizeContentLine)
+            .filter(Boolean)
+        );
+        const existingNewLines = newLinesFor(project, "coordination");
+        const newLineKeys = [
+          ...new Set(
+            serialized.lineKeys.filter(
+              (line) => existingNewLines.has(line) || !sourceLineKeys.has(line)
+            )
+          ),
+        ];
+        setManualEdit(project, "coordination", {
+          text: serialized.text,
+          segments: serialized.segments,
+          newLines: newLineKeys,
+          updatedAt: new Date().toISOString(),
+        });
+      }
+      const now = new Date();
+      setCoordinationStatus(
+        editor,
+        `已保存到当前浏览器 ${String(now.getHours()).padStart(2, "0")}:${String(
+          now.getMinutes()
+        ).padStart(2, "0")}`,
+        "saved"
+      );
+    } catch (error) {
+      console.error(error);
+      setCoordinationStatus(editor, "自动保存失败，请检查浏览器存储", "error");
+    }
+  }
+
+  function queueCoordinationSave(editor) {
+    setCoordinationStatus(editor, "正在保存到当前浏览器…", "saving");
+    window.clearTimeout(coordinationSaveTimer);
+    coordinationSaveTimer = window.setTimeout(
+      () => saveCoordinationEditor(editor),
+      550
+    );
   }
 
   function loadNewContentDiffs() {
@@ -2142,7 +2364,14 @@
       closeCompletionModal();
       return;
     }
-    const isUndo = state.pendingCompletionAction === "undo";
+    applyProjectCompletion(
+      project,
+      state.pendingCompletionAction === "undo" ? "undo" : "confirm"
+    );
+  }
+
+  function applyProjectCompletion(project, action) {
+    const isUndo = action === "undo";
     if (isUndo) {
       delete state.completionConfirmations[projectIdentity(project)];
       delete state.completionConfirmations[legacyProjectIdentity(project)];
@@ -2266,7 +2495,7 @@
   function splitSourceSegments(segments) {
     const lines = [[]];
     segments.forEach((segment) => {
-      const text = valueToText(segment?.text);
+      const text = String(segment?.text ?? "");
       if (!text) {
         return;
       }
@@ -2907,11 +3136,11 @@
 
       if (event.target.closest("[data-confirm-completion]")) {
         const project = currentProject();
-        const action =
-          event.target.closest("[data-confirm-completion]")?.dataset
-            .completionAction || "confirm";
-        if (project && (action === "undo" ? isCompletionConfirmed(project) : !isCompletionConfirmed(project))) {
-          openCompletionModal(project, action);
+        if (project) {
+          applyProjectCompletion(
+            project,
+            isCompletionConfirmed(project) ? "undo" : "confirm"
+          );
         }
         return;
       }
@@ -3014,12 +3243,25 @@
         return;
       }
 
+      if (event.target.closest("[data-export-workbook]")) {
+        exportWeeklyWorkbook();
+        return;
+      }
+
       if (event.target.closest("[data-close-sync]")) {
         closeSyncModal();
       }
     });
 
     document.addEventListener("keydown", (event) => {
+      const coordinationEditor = event.target.closest(
+        "[data-coordination-editor]"
+      );
+      if (coordinationEditor && event.key === "Enter") {
+        event.preventDefault();
+        document.execCommand("insertLineBreak");
+        return;
+      }
       if (
         (event.key === "Enter" || event.key === " ") &&
         event.target.matches("tr[data-open-project]")
@@ -3032,6 +3274,24 @@
       }
       if (event.key === "Escape" && !elements.completionModal.hidden) {
         closeCompletionModal();
+      }
+    });
+
+    document.addEventListener("input", (event) => {
+      const coordinationEditor = event.target.closest(
+        "[data-coordination-editor]"
+      );
+      if (coordinationEditor) {
+        queueCoordinationSave(coordinationEditor);
+      }
+    });
+
+    document.addEventListener("focusout", (event) => {
+      const coordinationEditor = event.target.closest(
+        "[data-coordination-editor]"
+      );
+      if (coordinationEditor) {
+        saveCoordinationEditor(coordinationEditor);
       }
     });
 
@@ -3155,6 +3415,151 @@
       return `${Math.max(1, Math.round(bytes / 1024))} KB`;
     }
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function exportWeeklyWorkbook() {
+    if (!window.XLSX) {
+      showToast("Excel 导出组件未加载，无法导出。");
+      return;
+    }
+    const headers = [
+      "事业部",
+      "NPI管理序号",
+      "飞讯号",
+      "项目名称",
+      "客户代码",
+      "项目品类",
+      "开发处",
+      "项目主管",
+      "NPI专员",
+      "项目等级",
+      "项目等级(Ⅰ-Ⅴ)",
+      "项目阶段",
+      "项目状态",
+      "立项/企划时间",
+      "客户要求完成时间",
+      "承诺完成时间",
+      "本周预测",
+      "实际完成项目时间",
+      "剩余管理天数",
+      "项目风险预兆",
+      "风险影响",
+      "责任部门",
+      "后延问题",
+      "任务",
+      "完成确认",
+      "数据来源",
+    ];
+    const divisionKeys = ["commercial", "civil"];
+
+    try {
+      const workbook = window.XLSX.utils.book_new();
+      divisionKeys.forEach((divisionKey) => {
+        const dataset = state.group.divisions[divisionKey];
+        if (!dataset) {
+          return;
+        }
+        const rows = dataset.projects
+          .filter((project) => valueToText(project.name).trim())
+          .map((project) => {
+            const actualCompletion = evaluateActualCompletionDate(
+              rawValue(project, FIELD_ALIASES.actualProjectDate)
+            );
+            return {
+              "事业部": dataset.meta.divisionName,
+              "NPI管理序号": displayProjectId(project),
+              "飞讯号": rawValue(project, ["飞讯号"]),
+              "项目名称": project.name,
+              "客户代码": project.customer || "",
+              "项目品类": project.category || "",
+              "开发处": project.developer || "",
+              "项目主管": projectSupervisor(project),
+              "NPI专员": rawValue(project, FIELD_ALIASES.specialist),
+              "项目等级": rawValue(project, FIELD_ALIASES.level),
+              "项目等级(Ⅰ-Ⅴ)": rawValue(project, FIELD_ALIASES.grade),
+              "项目阶段": canonicalStage(project.stage),
+              "项目状态": project.status || "",
+              "立项/企划时间": rawValue(project, FIELD_ALIASES.launchDate),
+              "客户要求完成时间": rawValue(project, FIELD_ALIASES.customerDue),
+              "承诺完成时间": rawValue(project, FIELD_ALIASES.committedDate),
+              "本周预测": rawValue(project, FIELD_ALIASES.forecastDate),
+              "实际完成项目时间": actualCompletion.raw,
+              "剩余管理天数": rawValue(
+                project,
+                FIELD_ALIASES.remainingManagementDays
+              ),
+              "项目风险预兆":
+                riskManagementFields(project).find(
+                  ([label]) => label === "项目风险预兆"
+                )?.[1] || "",
+              "风险影响":
+                riskManagementFields(project).find(
+                  ([label]) => label === "风险影响"
+                )?.[1] || "",
+              "责任部门":
+                riskManagementFields(project).find(
+                  ([label]) => label === "责任部门"
+                )?.[1] || "",
+              "后延问题": rawValue(project, FIELD_ALIASES.issue),
+              "任务": coordinationTextForProject(project),
+              "完成确认": isCompletionConfirmed(project)
+                ? "已完成确认"
+                : "未确认",
+              "数据来源": dataset.meta.sourceName || "",
+            };
+          });
+        const worksheet = window.XLSX.utils.json_to_sheet(rows, {
+          header: headers,
+        });
+        worksheet["!cols"] = headers.map((header) => ({
+          wch:
+            header === "任务" || header === "后延问题"
+              ? 52
+              : Math.max(12, Math.min(24, header.length * 2 + 4)),
+        }));
+        worksheet["!autofilter"] = {
+          ref: `A1:${window.XLSX.utils.encode_col(headers.length - 1)}${Math.max(
+            1,
+            rows.length + 1
+          )}`,
+        };
+        window.XLSX.utils.book_append_sheet(
+          workbook,
+          worksheet,
+          dataset.meta.divisionName.slice(0, 31)
+        );
+      });
+
+      const now = new Date();
+      const timeLabel = new Intl.DateTimeFormat("zh-CN", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(now);
+      const instructions = window.XLSX.utils.aoa_to_sheet([
+        ["项目周报更新文件"],
+        ["导出时间", timeLabel],
+        ["用途", "导出网页中的最新项目数据与协调事项修改。"],
+        ["下一步", "将本文件上传至对应的 WPS 共享文档，并完成版本更新。"],
+        ["说明", "未填写项目名称的记录不会导出。"],
+      ]);
+      instructions["!cols"] = [{ wch: 18 }, { wch: 72 }];
+      window.XLSX.utils.book_append_sheet(workbook, instructions, "导出说明");
+
+      const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(
+        2,
+        "0"
+      )}${String(now.getDate()).padStart(2, "0")}_${String(
+        now.getHours()
+      ).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
+      window.XLSX.writeFile(workbook, `项目周报_更新_${stamp}.xlsx`);
+      showToast("Excel 已导出，请上传至 WPS 共享文档完成云端更新。");
+    } catch (error) {
+      console.error(error);
+      showToast("Excel 导出失败，请稍后重试。");
+    }
   }
 
   async function importPendingFile() {
