@@ -2710,11 +2710,18 @@ button.comparison-row {
   background: var(--surface-soft);
   border: 1px solid var(--border);
   border-radius: 8px;
+  text-decoration: none;
 }
 
 .source-lock-badge .icon {
   width: 12px;
   height: 12px;
+}
+
+.wps-maintenance-link:hover {
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-color: rgb(35 79 218 / 18%);
 }
 
 .editable-content {

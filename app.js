@@ -1703,10 +1703,7 @@
             <div class="panel-heading-actions">
               ${newRiskLines.size ? '<span class="new-section-badge">含新增</span>' : ""}
               ${statusPill(project.status)}
-              <span class="source-lock-badge">
-                <svg class="icon" aria-hidden="true"><use href="#icon-link"></use></svg>
-                WPS 数据
-              </span>
+              ${renderWpsMaintenanceLink()}
             </div>
           </div>
           <div class="editable-content" data-edit-content="risk">
@@ -1918,6 +1915,7 @@
                 ? '<span class="new-section-badge">含新增</span>'
                 : ""
             }
+            ${renderWpsMaintenanceLink()}
             <span class="coordination-autosave-badge">
               <i aria-hidden="true"></i>
               本地自动保存
@@ -1964,6 +1962,23 @@
           </div>
         </div>
       </section>
+    `;
+  }
+
+  function renderWpsMaintenanceLink() {
+    const wpsUrl =
+      state.data.meta.wpsUrl || "https://www.kdocs.cn/l/cgLUXCKOLbMM";
+    return `
+      <a
+        class="source-lock-badge wps-maintenance-link"
+        href="${escapeAttr(wpsUrl)}"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="打开 ${escapeAttr(state.data.meta.divisionName || "当前事业部")} WPS 原表进行维护"
+      >
+        <svg class="icon" aria-hidden="true"><use href="#icon-link"></use></svg>
+        WPS 数据
+      </a>
     `;
   }
 
