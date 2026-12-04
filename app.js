@@ -8,9 +8,8 @@
   const WATCH_STORAGE_KEY = "commercial-weekly-dashboard-watchlist-v1";
   const COMPLETION_STORAGE_KEY =
     "commercial-weekly-dashboard-completion-confirmations-v1";
-  const SHARED_REPO = "debangww/debangww.github.io";
-  const SHARED_BRANCH = "main";
-  const SHARED_STATE_PATH = "shared-state.json";
+  const SHARED_KV_BUCKET = "DWuii5uk7YfktzCwumsBLc";
+  const SHARED_KV_KEY = "shared-state";
   const SHARED_TOKEN_SESSION_KEY = "commercial-weekly-dashboard-shared-token";
   const EMBEDDED_GROUP = window.WEEKLY_GROUP_DATA;
   const STATUS_ORDER = [
@@ -559,30 +558,11 @@
     document.body.classList.remove("modal-open");
   }
 
-  function githubHeaders(token, includeJson = false) {
+  function sharedServiceHeaders(token, includeJson = false) {
     return {
-      Accept: "application/vnd.github+json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      "X-GitHub-Api-Version": "2022-11-28",
       ...(includeJson ? { "Content-Type": "application/json" } : {}),
     };
-  }
-
-  function decodeBase64Utf8(content) {
-    const binary = window.atob(String(content || "").replace(/\s+/g, ""));
-    const bytes = Uint8Array.from(binary, (character) =>
-      character.charCodeAt(0)
-    );
-    return new TextDecoder().decode(bytes);
-  }
-
-  function encodeBase64Utf8(content) {
-    const bytes = new TextEncoder().encode(content);
-    let binary = "";
-    bytes.forEach((byte) => {
-      binary += String.fromCharCode(byte);
-    });
-    return window.btoa(binary);
   }
 
   function emptySharedState() {
@@ -591,8 +571,11 @@
 
   async function fetchSharedFileWithToken(token) {
     const response = await fetch(
-      `https://api.github.com/repos/${SHARED_REPO}/contents/${SHARED_STATE_PATH}?ref=${SHARED_BRANCH}`,
-      { headers: githubHeaders(token), cache: "no-store" }
+      `https://kvdb.io/${SHARED_KV_BUCKET}/${SHARED_KV_KEY}?refresh=${Date.now()}`,
+      {
+        headers: sharedServiceHeaders(token),
+        cache: "no-store",
+      }
     );
     if (response.status === 404) {
       return { data: emptySharedState(), sha: "" };
@@ -600,69 +583,37 @@
     if (!response.ok) {
       throw new Error(`读取共享数据失败（HTTP ${response.status}）。`);
     }
-    const body = await response.json();
-    const data = JSON.parse(decodeBase64Utf8(body.content));
+    const data = JSON.parse(await response.text());
     return {
       data: {
         ...emptySharedState(),
         ...data,
         updates: data.updates && typeof data.updates === "object" ? data.updates : {},
       },
-      sha: body.sha || "",
+      sha: response.headers.get("ETag") || "",
     };
   }
 
   async function fetchPublicSharedState() {
-    const timestamp = Date.now();
-    const sources = [
-      {
-        url: `https://raw.githubusercontent.com/${SHARED_REPO}/${SHARED_BRANCH}/${SHARED_STATE_PATH}?refresh=${timestamp}`,
-        type: "text",
-      },
-      {
-        url: new URL(
-          `${SHARED_STATE_PATH}?refresh=${timestamp}`,
-          window.location.href
-        ).href,
-        type: "text",
-      },
-      {
-        url: `https://api.github.com/repos/${SHARED_REPO}/contents/${SHARED_STATE_PATH}?ref=${SHARED_BRANCH}&refresh=${timestamp}`,
-        type: "contents",
-        headers: githubHeaders(""),
-      },
-    ];
-    let lastError = null;
-    for (const source of sources) {
-      try {
-        const response = await fetch(source.url, {
-          cache: "no-store",
-          ...(source.headers ? { headers: source.headers } : {}),
-        });
-        if (response.status === 404) {
-          continue;
-        }
-        if (!response.ok) {
-          lastError = new Error(`读取共享数据失败（HTTP ${response.status}）。`);
-          continue;
-        }
-        const parsed =
-          source.type === "contents"
-            ? JSON.parse(decodeBase64Utf8((await response.json()).content))
-            : JSON.parse(await response.text());
-        return {
-          ...emptySharedState(),
-          ...parsed,
-          updates:
-            parsed.updates && typeof parsed.updates === "object"
-              ? parsed.updates
-              : {},
-        };
-      } catch (error) {
-        lastError = error;
-      }
+    const response = await fetch(
+      `https://kvdb.io/${SHARED_KV_BUCKET}/${SHARED_KV_KEY}?refresh=${Date.now()}`,
+      { cache: "no-store" }
+    );
+    if (response.status === 404) {
+      return null;
     }
-    throw lastError || new Error("读取共享数据失败。");
+    if (!response.ok) {
+      throw new Error(`读取共享数据失败（HTTP ${response.status}）。`);
+    }
+    const parsed = JSON.parse(await response.text());
+    return {
+      ...emptySharedState(),
+      ...parsed,
+      updates:
+        parsed.updates && typeof parsed.updates === "object"
+          ? parsed.updates
+          : {},
+    };
   }
 
   function sharedTimestamp(value) {
@@ -815,22 +766,23 @@
 
   async function writeSharedState(token, data, sha, message) {
     const response = await fetch(
-      `https://api.github.com/repos/${SHARED_REPO}/contents/${SHARED_STATE_PATH}`,
+      `https://kvdb.io/${SHARED_KV_BUCKET}/${SHARED_KV_KEY}`,
       {
-        method: "PUT",
-        headers: githubHeaders(token, true),
-        body: JSON.stringify({
-          message,
-          content: encodeBase64Utf8(JSON.stringify(data, null, 2)),
-          branch: SHARED_BRANCH,
-          ...(sha ? { sha } : {}),
-        }),
+        method: "POST",
+        headers: {
+          ...sharedServiceHeaders(token, true),
+          ...(sha ? { "If-Match": sha } : {}),
+        },
+        body: JSON.stringify(data),
       }
     );
-    if (response.status === 409) {
+    if ([409, 412].includes(response.status)) {
       return false;
     }
     if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new Error("共享秘钥无效或已过期。");
+      }
       throw new Error(`保存共享数据失败（HTTP ${response.status}）。`);
     }
     return true;
@@ -925,32 +877,27 @@
   async function connectSharedSync() {
     const token = elements.sharedTokenInput.value.trim();
     if (!token) {
-      setSharedSyncMessage("请输入 GitHub 细粒度令牌。", true);
+      setSharedSyncMessage("请输入管理员提供的共享秘钥。", true);
       return;
     }
     elements.connectSharedSync.disabled = true;
-    setSharedSyncMessage("正在验证授权…");
+    setSharedSyncMessage("正在验证共享秘钥…");
     try {
-      const response = await fetch(
-        `https://api.github.com/repos/${SHARED_REPO}`,
-        { headers: githubHeaders(token), cache: "no-store" }
-      );
-      if (!response.ok) {
-        throw new Error("令牌无效，或没有该仓库的访问权限。");
-      }
-      saveSharedToken(token);
       const tokenFile = await fetchSharedFileWithToken(token);
       mergeSharedStateIntoLocal(tokenFile.data);
       const outgoing = cloneData(tokenFile.data);
-      if (mergeLocalChangesIntoSharedState(outgoing)) {
-        outgoing.updatedAt = new Date().toISOString();
-        await writeSharedState(
-          token,
-          outgoing,
-          tokenFile.sha,
-          "连接共享编辑并上传本地修改"
-        );
+      mergeLocalChangesIntoSharedState(outgoing);
+      outgoing.updatedAt = new Date().toISOString();
+      const writeSucceeded = await writeSharedState(
+        token,
+        outgoing,
+        tokenFile.sha,
+        "连接共享编辑"
+      );
+      if (!writeSucceeded) {
+        throw new Error("共享数据正在被其他同事更新，请重试。");
       }
+      saveSharedToken(token);
       state.sharedStateUpdatedAt =
         outgoing.updatedAt || tokenFile.data.updatedAt || "";
       updateMeta();

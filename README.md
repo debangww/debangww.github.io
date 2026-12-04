@@ -48,10 +48,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\publish-site.ps1
 
 查看网页不需要登录。需要参与共享编辑的同事：
 
-1. 管理员只创建一次 GitHub Fine-grained personal access token，作为共享秘钥。
-2. 令牌仅授权 `debangww/debangww.github.io` 仓库，权限为 `Contents: Read and write`。
-3. 管理员将共享秘钥发送给内部编辑同事。
-4. 编辑同事打开网页右上角“共享同步”，输入共享秘钥即可。
+1. 管理员从共享数据服务获取一条共享秘钥。
+2. 管理员将共享秘钥私下发送给内部编辑同事。
+3. 编辑同事打开网页右上角“共享同步”，输入共享秘钥即可。
+4. 编辑同事不需要 GitHub 或其他平台账号。
 
 编辑同事不需要 GitHub 账号。共享秘钥只保存在当前浏览器会话，不写入网页源码。秘钥泄露时，管理员应立即在 GitHub 撤销并重新生成。连接后，协调事项和完成状态会写入仓库中的 `shared-state.json`，其他同事刷新或等待自动同步即可看到。
 
