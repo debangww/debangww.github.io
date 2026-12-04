@@ -8,6 +8,10 @@
   const WATCH_STORAGE_KEY = "commercial-weekly-dashboard-watchlist-v1";
   const COMPLETION_STORAGE_KEY =
     "commercial-weekly-dashboard-completion-confirmations-v1";
+  const SHARED_REPO = "debangww/debangww.github.io";
+  const SHARED_BRANCH = "main";
+  const SHARED_STATE_PATH = "shared-state.json";
+  const SHARED_TOKEN_SESSION_KEY = "commercial-weekly-dashboard-shared-token";
   const EMBEDDED_GROUP = window.WEEKLY_GROUP_DATA;
   const STATUS_ORDER = [
     "项目计划中",
@@ -202,6 +206,8 @@
     detailReturnPage: "archives",
     pendingCompletionProjectKey: "",
     pendingCompletionAction: "confirm",
+    sharedStateUpdatedAt: "",
+    sharedSyncConnected: Boolean(loadSharedToken()),
     explorerQuery: "",
     explorerLevel: "",
     explorerProjectKey: "",
@@ -247,6 +253,16 @@
     completionDescription: document.getElementById("completion-description"),
     confirmCompletion: document.getElementById("confirm-completion"),
     undoAllCompletions: document.getElementById("undo-all-completions"),
+    sharedSyncButton: document.getElementById("shared-sync-button"),
+    sharedSyncLabel: document.getElementById("shared-sync-label"),
+    sharedSyncModal: document.getElementById("shared-sync-modal"),
+    sharedTokenInput: document.getElementById("shared-token-input"),
+    sharedSyncMessage: document.getElementById("shared-sync-message"),
+    sharedSyncStatusDot: document.getElementById("shared-sync-status-dot"),
+    sharedSyncStatusTitle: document.getElementById("shared-sync-status-title"),
+    sharedSyncStatusCopy: document.getElementById("shared-sync-status-copy"),
+    connectSharedSync: document.getElementById("connect-shared-sync"),
+    disconnectSharedSync: document.getElementById("disconnect-shared-sync"),
     workbookFile: document.getElementById("workbook-file"),
     fileDropTitle: document.getElementById("file-drop-title"),
     fileDropDetail: document.getElementById("file-drop-detail"),
@@ -259,6 +275,7 @@
   let toastTimer = null;
   let coordinationSaveTimer = null;
   let dataRefreshInProgress = false;
+  let sharedRefreshInProgress = false;
 
   init();
 
@@ -266,13 +283,20 @@
     bindEvents();
     updateMeta();
     renderAll();
+    updateSharedSyncControl();
+    window.setTimeout(() => refreshSharedState({ silent: true }), 1000);
     window.setInterval(updateMeta, 60 * 60 * 1000);
     window.setTimeout(checkForPublishedDataUpdate, 1500);
     window.setInterval(checkForPublishedDataUpdate, 60 * 1000);
+    window.setInterval(() => refreshSharedState({ silent: true }), 20 * 1000);
     window.addEventListener("focus", checkForPublishedDataUpdate);
+    window.addEventListener("focus", () =>
+      refreshSharedState({ silent: true })
+    );
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         checkForPublishedDataUpdate();
+        refreshSharedState({ silent: true });
       }
     });
   }
@@ -466,12 +490,463 @@
     return MAINTAINED_DIVISION_KEYS.has(state.activeDivisionKey);
   }
 
+  function loadSharedToken() {
+    try {
+      return window.sessionStorage.getItem(SHARED_TOKEN_SESSION_KEY) || "";
+    } catch (error) {
+      console.warn("Shared token could not be loaded.", error);
+      return "";
+    }
+  }
+
+  function saveSharedToken(token) {
+    if (token) {
+      window.sessionStorage.setItem(SHARED_TOKEN_SESSION_KEY, token);
+    } else {
+      window.sessionStorage.removeItem(SHARED_TOKEN_SESSION_KEY);
+    }
+    state.sharedSyncConnected = Boolean(token);
+    updateSharedSyncControl();
+  }
+
+  function updateSharedSyncControl() {
+    const available = isCurrentDivisionMaintained();
+    elements.sharedSyncButton.hidden = !available;
+    elements.sharedSyncButton.classList.toggle(
+      "is-connected",
+      state.sharedSyncConnected
+    );
+    elements.sharedSyncLabel.textContent = state.sharedSyncConnected
+      ? "共享已连接"
+      : "共享同步";
+    elements.sharedSyncStatusDot.classList.toggle(
+      "is-connected",
+      state.sharedSyncConnected
+    );
+    elements.sharedSyncStatusTitle.textContent = state.sharedSyncConnected
+      ? "共享编辑已连接"
+      : "尚未连接共享编辑";
+    elements.sharedSyncStatusCopy.textContent = state.sharedSyncConnected
+      ? "协调事项和完成状态会保存到 GitHub 共享数据，其他同事会自动收到更新。"
+      : "查看网页无需登录；编辑人员需要授权一次，之后的修改会保存到共享数据。";
+    elements.connectSharedSync.hidden = state.sharedSyncConnected;
+    elements.disconnectSharedSync.hidden = !state.sharedSyncConnected;
+    elements.sharedTokenInput.disabled = state.sharedSyncConnected;
+  }
+
+  function setSharedSyncMessage(message, isError = false) {
+    elements.sharedSyncMessage.textContent = message;
+    elements.sharedSyncMessage.hidden = !message;
+    elements.sharedSyncMessage.classList.toggle("is-error", isError);
+  }
+
+  function openSharedSyncModal() {
+    if (!isCurrentDivisionMaintained()) {
+      return;
+    }
+    updateSharedSyncControl();
+    setSharedSyncMessage("");
+    elements.sharedTokenInput.value = "";
+    elements.sharedSyncModal.hidden = false;
+    document.body.classList.add("modal-open");
+    if (!state.sharedSyncConnected) {
+      elements.sharedTokenInput.focus();
+    }
+  }
+
+  function closeSharedSyncModal() {
+    elements.sharedSyncModal.hidden = true;
+    document.body.classList.remove("modal-open");
+  }
+
+  function githubHeaders(token, includeJson = false) {
+    return {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(includeJson ? { "Content-Type": "application/json" } : {}),
+    };
+  }
+
+  function decodeBase64Utf8(content) {
+    const binary = window.atob(String(content || "").replace(/\s+/g, ""));
+    const bytes = Uint8Array.from(binary, (character) =>
+      character.charCodeAt(0)
+    );
+    return new TextDecoder().decode(bytes);
+  }
+
+  function encodeBase64Utf8(content) {
+    const bytes = new TextEncoder().encode(content);
+    let binary = "";
+    bytes.forEach((byte) => {
+      binary += String.fromCharCode(byte);
+    });
+    return window.btoa(binary);
+  }
+
+  function emptySharedState() {
+    return { version: 1, updatedAt: "", updates: {} };
+  }
+
+  async function fetchSharedFileWithToken(token) {
+    const response = await fetch(
+      `https://api.github.com/repos/${SHARED_REPO}/contents/${SHARED_STATE_PATH}?ref=${SHARED_BRANCH}`,
+      { headers: githubHeaders(token), cache: "no-store" }
+    );
+    if (response.status === 404) {
+      return { data: emptySharedState(), sha: "" };
+    }
+    if (!response.ok) {
+      throw new Error(`读取共享数据失败（HTTP ${response.status}）。`);
+    }
+    const body = await response.json();
+    const data = JSON.parse(decodeBase64Utf8(body.content));
+    return {
+      data: {
+        ...emptySharedState(),
+        ...data,
+        updates: data.updates && typeof data.updates === "object" ? data.updates : {},
+      },
+      sha: body.sha || "",
+    };
+  }
+
+  async function fetchPublicSharedState() {
+    const response = await fetch(
+      `https://raw.githubusercontent.com/${SHARED_REPO}/${SHARED_BRANCH}/${SHARED_STATE_PATH}?refresh=${Date.now()}`,
+      { cache: "no-store" }
+    );
+    if (response.status === 404) {
+      return null;
+    }
+    if (!response.ok) {
+      throw new Error(`读取共享数据失败（HTTP ${response.status}）。`);
+    }
+    const parsed = JSON.parse(await response.text());
+    return {
+      ...emptySharedState(),
+      ...parsed,
+      updates:
+        parsed.updates && typeof parsed.updates === "object" ? parsed.updates : {},
+    };
+  }
+
+  function sharedTimestamp(value) {
+    const timestamp = Date.parse(value || "");
+    return Number.isNaN(timestamp) ? 0 : timestamp;
+  }
+
+  function mergeSharedStateIntoLocal(sharedState) {
+    let changed = false;
+    Object.entries(sharedState.updates || {}).forEach(([identity, update]) => {
+      if (update?.coordination?.period) {
+        const current = state.manualEdits?.[identity]?.coordination;
+        if (
+          !current ||
+          sharedTimestamp(update.coordination.updatedAt) >
+            sharedTimestamp(current.updatedAt)
+        ) {
+          state.manualEdits[identity] = state.manualEdits[identity] || {};
+          state.manualEdits[identity].coordination = cloneData(
+            update.coordination
+          );
+          changed = true;
+        }
+      }
+      if (update?.completion) {
+        const sharedCompletion = update.completion;
+        const current =
+          state.completionConfirmations?.[identity] || null;
+        if (
+          sharedTimestamp(
+            sharedCompletion.updatedAt || sharedCompletion.confirmedAt
+          ) >= sharedTimestamp(current?.updatedAt || current?.confirmedAt)
+        ) {
+          if (sharedCompletion.confirmed) {
+            state.completionConfirmations[identity] = {
+              confirmedAt:
+                sharedCompletion.confirmedAt ||
+                sharedCompletion.updatedAt ||
+                new Date().toISOString(),
+              updatedAt: sharedCompletion.updatedAt || "",
+              period: sharedCompletion.period,
+            };
+          } else {
+            delete state.completionConfirmations[identity];
+          }
+          changed = true;
+        }
+      }
+    });
+    if (changed) {
+      window.localStorage.setItem(
+        EDITS_STORAGE_KEY,
+        JSON.stringify(state.manualEdits)
+      );
+      window.localStorage.setItem(
+        COMPLETION_STORAGE_KEY,
+        JSON.stringify(state.completionConfirmations)
+      );
+    }
+    state.sharedStateUpdatedAt = sharedState.updatedAt || "";
+    return changed;
+  }
+
+  async function refreshSharedState({ silent = true, force = false } = {}) {
+    if (
+      sharedRefreshInProgress ||
+      !["http:", "https:"].includes(window.location.protocol) ||
+      document.activeElement?.closest?.("[data-coordination-editor]")
+    ) {
+      return;
+    }
+    sharedRefreshInProgress = true;
+    try {
+      const token = loadSharedToken();
+      const shared = token
+        ? (await fetchSharedFileWithToken(token)).data
+        : await fetchPublicSharedState();
+      if (
+        !shared ||
+        (!force &&
+          shared.updatedAt &&
+          shared.updatedAt <= state.sharedStateUpdatedAt)
+      ) {
+        return;
+      }
+      const changed = mergeSharedStateIntoLocal(shared);
+      if (changed) {
+        updateMeta();
+        renderAll();
+        if (!silent) {
+          showToast("共享编辑数据已更新。");
+        }
+      }
+    } catch (error) {
+      console.warn("Shared state refresh failed.", error);
+      if (!silent) {
+        setSharedSyncMessage(error.message, true);
+      }
+    } finally {
+      sharedRefreshInProgress = false;
+    }
+  }
+
+  function mergeLocalChangesIntoSharedState(sharedState) {
+    let changed = false;
+    Object.entries(state.manualEdits || {}).forEach(([identity, edits]) => {
+      const coordination = edits?.coordination;
+      if (
+        !manualEditMatchesPeriod(coordination, state.data.meta.period) ||
+        !coordination?.text
+      ) {
+        return;
+      }
+      sharedState.updates[identity] = sharedState.updates[identity] || {};
+      const remote = sharedState.updates[identity].coordination;
+      if (
+        !remote ||
+        sharedTimestamp(coordination.updatedAt) >
+          sharedTimestamp(remote.updatedAt)
+      ) {
+        sharedState.updates[identity].coordination = cloneData(coordination);
+        changed = true;
+      }
+    });
+    Object.entries(state.completionConfirmations || {}).forEach(
+      ([identity, completion]) => {
+        if (completion.period !== state.data.meta.period) {
+          return;
+        }
+        sharedState.updates[identity] = sharedState.updates[identity] || {};
+        const remote = sharedState.updates[identity].completion;
+        if (
+          !remote ||
+          sharedTimestamp(completion.updatedAt || completion.confirmedAt) >
+            sharedTimestamp(remote.updatedAt || remote.confirmedAt)
+        ) {
+          sharedState.updates[identity].completion = {
+            confirmed: true,
+            confirmedAt: completion.confirmedAt,
+            updatedAt:
+              completion.updatedAt || completion.confirmedAt,
+            period: completion.period,
+          };
+          changed = true;
+        }
+      }
+    );
+    return changed;
+  }
+
+  async function writeSharedState(token, data, sha, message) {
+    const response = await fetch(
+      `https://api.github.com/repos/${SHARED_REPO}/contents/${SHARED_STATE_PATH}`,
+      {
+        method: "PUT",
+        headers: githubHeaders(token, true),
+        body: JSON.stringify({
+          message,
+          content: encodeBase64Utf8(JSON.stringify(data, null, 2)),
+          branch: SHARED_BRANCH,
+          ...(sha ? { sha } : {}),
+        }),
+      }
+    );
+    if (response.status === 409) {
+      return false;
+    }
+    if (!response.ok) {
+      throw new Error(`保存共享数据失败（HTTP ${response.status}）。`);
+    }
+    return true;
+  }
+
+  async function mutateSharedState(mutator, message) {
+    const token = loadSharedToken();
+    if (!token) {
+      return null;
+    }
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const { data, sha } = await fetchSharedFileWithToken(token);
+      mutator(data);
+      data.version = 1;
+      data.updatedAt = new Date().toISOString();
+      if (await writeSharedState(token, data, sha, message)) {
+        state.sharedStateUpdatedAt = data.updatedAt;
+        return data;
+      }
+    }
+    throw new Error("共享数据发生并发更新，请稍后重试。");
+  }
+
+  async function pushSharedCoordination(project, coordination) {
+    if (!loadSharedToken()) {
+      return;
+    }
+    try {
+      const identity = projectIdentity(project);
+      await mutateSharedState((data) => {
+        data.updates[identity] = data.updates[identity] || {};
+        if (coordination) {
+          data.updates[identity].coordination = cloneData(coordination);
+        } else {
+          delete data.updates[identity].coordination;
+          if (!Object.keys(data.updates[identity]).length) {
+            delete data.updates[identity];
+          }
+        }
+      }, "更新共享协调事项");
+    } catch (error) {
+      console.error(error);
+      showToast(`共享保存失败：${error.message}`);
+    }
+  }
+
+  async function pushSharedCompletion(project, confirmed) {
+    if (!loadSharedToken()) {
+      return;
+    }
+    try {
+      const identity = projectIdentity(project);
+      const now = new Date().toISOString();
+      await mutateSharedState((data) => {
+        data.updates[identity] = data.updates[identity] || {};
+        data.updates[identity].completion = {
+          confirmed,
+          confirmedAt: confirmed ? now : "",
+          updatedAt: now,
+          period: state.data.meta.period,
+        };
+      }, confirmed ? "共享确认项目完成" : "共享撤销项目完成");
+    } catch (error) {
+      console.error(error);
+      showToast(`共享完成状态保存失败：${error.message}`);
+    }
+  }
+
+  async function pushSharedCompletionResets(identities, period) {
+    if (!loadSharedToken() || !identities.length) {
+      return;
+    }
+    const now = new Date().toISOString();
+    try {
+      await mutateSharedState((data) => {
+        identities.forEach((identity) => {
+          data.updates[identity] = data.updates[identity] || {};
+          data.updates[identity].completion = {
+            confirmed: false,
+            confirmedAt: "",
+            updatedAt: now,
+            period,
+          };
+        });
+      }, "共享撤销全部完成确认");
+    } catch (error) {
+      console.error(error);
+      showToast(`共享撤销失败：${error.message}`);
+    }
+  }
+
+  async function connectSharedSync() {
+    const token = elements.sharedTokenInput.value.trim();
+    if (!token) {
+      setSharedSyncMessage("请输入 GitHub 细粒度令牌。", true);
+      return;
+    }
+    elements.connectSharedSync.disabled = true;
+    setSharedSyncMessage("正在验证授权…");
+    try {
+      const response = await fetch(
+        `https://api.github.com/repos/${SHARED_REPO}`,
+        { headers: githubHeaders(token), cache: "no-store" }
+      );
+      if (!response.ok) {
+        throw new Error("令牌无效，或没有该仓库的访问权限。");
+      }
+      saveSharedToken(token);
+      const tokenFile = await fetchSharedFileWithToken(token);
+      mergeSharedStateIntoLocal(tokenFile.data);
+      const outgoing = cloneData(tokenFile.data);
+      if (mergeLocalChangesIntoSharedState(outgoing)) {
+        outgoing.updatedAt = new Date().toISOString();
+        await writeSharedState(
+          token,
+          outgoing,
+          tokenFile.sha,
+          "连接共享编辑并上传本地修改"
+        );
+      }
+      state.sharedStateUpdatedAt =
+        outgoing.updatedAt || tokenFile.data.updatedAt || "";
+      updateMeta();
+      renderAll();
+      setSharedSyncMessage("共享编辑已连接，修改将自动同步。");
+      showToast("共享编辑已连接。");
+      window.setTimeout(closeSharedSyncModal, 500);
+    } catch (error) {
+      console.error(error);
+      saveSharedToken("");
+      setSharedSyncMessage(error.message, true);
+    } finally {
+      elements.connectSharedSync.disabled = false;
+    }
+  }
+
+  function disconnectSharedSync() {
+    saveSharedToken("");
+    setSharedSyncMessage("已断开共享编辑，网页修改仍会保存在当前浏览器。");
+    showToast("已断开共享编辑。");
+  }
+
   function renderAll() {
     renderOverview();
     renderArchiveSelector();
     renderArchive();
     renderWatchlist();
     updateCompletionResetControl();
+    updateSharedSyncControl();
   }
 
   function renderOverview() {
@@ -2163,6 +2638,9 @@
       return { text: value, segments: null, newLines: [] };
     }
     if (value && typeof value === "object" && typeof value.text === "string") {
+      if (value.period && value.period !== state.data.meta.period) {
+        return undefined;
+      }
       return value;
     }
     return undefined;
@@ -2379,6 +2857,7 @@
     }
 
     try {
+      let sharedRecord = null;
       if (serialized.text === sourceText) {
         removeManualEdit(project, "coordination");
       } else {
@@ -2395,22 +2874,26 @@
             )
           ),
         ];
-        setManualEdit(project, "coordination", {
+        sharedRecord = {
           text: serialized.text,
           segments: serialized.segments,
           newLines: newLineKeys,
           updatedAt: new Date().toISOString(),
           period: state.data.meta.period,
-        });
+        };
+        setManualEdit(project, "coordination", sharedRecord);
       }
       const now = new Date();
       setCoordinationStatus(
         editor,
-        `已保存到当前浏览器 ${String(now.getHours()).padStart(2, "0")}:${String(
+        state.sharedSyncConnected
+          ? "已保存到共享编辑"
+          : `已保存到当前浏览器 ${String(now.getHours()).padStart(2, "0")}:${String(
           now.getMinutes()
         ).padStart(2, "0")}`,
         "saved"
       );
+      void pushSharedCoordination(project, sharedRecord);
     } catch (error) {
       console.error(error);
       setCoordinationStatus(editor, "自动保存失败，请检查浏览器存储", "error");
@@ -2513,13 +2996,16 @@
   }
 
   function clearAllCompletionConfirmations() {
-    const count = Object.values(state.completionConfirmations || {}).filter(
-      (entry) => entry?.period === state.data.meta.period
-    ).length;
+    const period = state.data.meta.period;
+    const identities = Object.entries(state.completionConfirmations || {})
+      .filter(([, entry]) => entry?.period === period)
+      .map(([identity]) => identity);
+    const count = identities.length;
     state.completionConfirmations = {};
     window.localStorage.setItem(COMPLETION_STORAGE_KEY, "{}");
     closeCompletionModal();
     renderAll();
+    void pushSharedCompletionResets(identities, period);
     showToast(
       count > 0 ? `已一次性撤销 ${count} 个项目的完成确认。` : "当前没有需要撤销的完成确认。"
     );
@@ -2566,8 +3052,10 @@
       delete state.completionConfirmations[projectIdentity(project)];
       delete state.completionConfirmations[legacyProjectIdentity(project)];
     } else {
+      const now = new Date().toISOString();
       state.completionConfirmations[projectIdentity(project)] = {
-        confirmedAt: new Date().toISOString(),
+        confirmedAt: now,
+        updatedAt: now,
         period: state.data.meta.period,
       };
       delete state.completionConfirmations[legacyProjectIdentity(project)];
@@ -2580,6 +3068,7 @@
     renderArchive();
     renderWatchlist();
     updateCompletionResetControl();
+    void pushSharedCompletion(project, !isUndo);
     showToast(isUndo ? "已撤销完成确认。" : "项目已完成确认。");
   }
 
@@ -3437,6 +3926,16 @@
         return;
       }
 
+      if (event.target.closest("[data-open-shared-sync]")) {
+        openSharedSyncModal();
+        return;
+      }
+
+      if (event.target.closest("[data-close-shared-sync]")) {
+        closeSharedSyncModal();
+        return;
+      }
+
       if (event.target.closest("[data-export-workbook]")) {
         exportWeeklyWorkbook();
         return;
@@ -3468,6 +3967,9 @@
       }
       if (event.key === "Escape" && !elements.completionModal.hidden) {
         closeCompletionModal();
+      }
+      if (event.key === "Escape" && !elements.sharedSyncModal.hidden) {
+        closeSharedSyncModal();
       }
     });
 
@@ -3550,6 +4052,11 @@
     elements.undoAllCompletions.addEventListener(
       "click",
       clearAllCompletionConfirmations
+    );
+    elements.connectSharedSync.addEventListener("click", connectSharedSync);
+    elements.disconnectSharedSync.addEventListener(
+      "click",
+      disconnectSharedSync
     );
 
     const fileDrop = document.querySelector(".file-drop");
@@ -3806,14 +4313,18 @@
     try {
       const imported = await parseWorkbookFile(state.pendingFile);
       const previousPeriod = state.data.meta.period;
-      const completionCount = Object.keys(
+      const completionIdentities = Object.entries(
         state.completionConfirmations || {}
-      ).length;
+      )
+        .filter(([, entry]) => entry?.period === previousPeriod)
+        .map(([identity]) => identity);
+      const completionCount = completionIdentities.length;
       const shouldResetCompletions =
         imported.meta.period !== previousPeriod && completionCount > 0;
       if (shouldResetCompletions) {
         state.completionConfirmations = {};
         window.localStorage.setItem(COMPLETION_STORAGE_KEY, "{}");
+        void pushSharedCompletionResets(completionIdentities, previousPeriod);
       }
       imported.meta.groupName = state.group.meta.groupName;
       imported.meta.divisionKey = state.activeDivisionKey;

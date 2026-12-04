@@ -44,6 +44,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\publish-site.ps1
 
 脚本会复制静态文件、创建 Git 提交并推送到 `main` 分支。每次发布都会保留在 Git 历史中，可随时回退。
 
+## 共享编辑
+
+查看网页不需要登录。需要参与共享编辑的同事：
+
+1. 打开网页右上角“共享同步”。
+2. 创建一个 GitHub Fine-grained personal access token。
+3. 令牌仅授权 `debangww/debangww.github.io` 仓库。
+4. 仓库权限设置 `Contents: Read and write`。
+5. 将令牌粘贴到网页并连接。
+
+令牌只保存在当前浏览器会话，不写入网页源码。连接后，协调事项和完成状态会写入仓库中的 `shared-state.json`，其他同事刷新或等待自动同步即可看到。
+
 ## 目录说明
 
 ```text

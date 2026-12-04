@@ -13,7 +13,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://debangww.github.io/" />
     <title>项目周报</title>
-    <link rel="stylesheet" href="styles.css?v=20261204130740" />
+    <link rel="stylesheet" href="styles.css?v=20261204134755" />
   </head>
   <body data-page="overview">
     <svg class="svg-sprite" aria-hidden="true">
@@ -191,6 +191,16 @@
           <button class="button button-secondary" type="button" data-export-workbook>
             <svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg>
             导出修改项
+          </button>
+          <button
+            id="shared-sync-button"
+            class="button button-secondary"
+            type="button"
+            data-open-shared-sync
+            hidden
+          >
+            <svg class="icon" aria-hidden="true"><use href="#icon-people"></use></svg>
+            <span id="shared-sync-label">共享同步</span>
           </button>
           <button class="button button-primary" type="button" data-open-sync>
             <svg class="icon" aria-hidden="true"><use href="#icon-refresh"></use></svg>
@@ -568,10 +578,79 @@
       </div>
     </div>
 
+    <div
+      id="shared-sync-modal"
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shared-sync-title"
+      hidden
+    >
+      <div class="modal-backdrop" data-close-shared-sync></div>
+      <div class="modal-card shared-sync-modal-card">
+        <div class="modal-head">
+          <div>
+            <p class="section-kicker">SHARED EDITING</p>
+            <h2 id="shared-sync-title">共享同步</h2>
+          </div>
+          <button class="icon-button" type="button" aria-label="关闭" data-close-shared-sync>
+            <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+          </button>
+        </div>
+        <div class="shared-sync-panel">
+          <div class="shared-sync-status-row">
+            <span id="shared-sync-status-dot" class="shared-sync-status-dot"></span>
+            <div>
+              <strong id="shared-sync-status-title">尚未连接共享编辑</strong>
+              <p id="shared-sync-status-copy">
+                查看网页无需登录；编辑人员需要授权一次，之后的修改会保存到共享数据。
+              </p>
+            </div>
+          </div>
+          <label class="shared-token-field">
+            <span>GitHub 细粒度令牌</span>
+            <input
+              id="shared-token-input"
+              type="password"
+              autocomplete="off"
+              placeholder="github_pat_..."
+            />
+          </label>
+          <p class="shared-token-help">
+            令牌只保存在当前浏览器会话中，请仅授予
+            <code>debangww/debangww.github.io</code> 的
+            <strong>Contents: Read and write</strong> 权限。
+            <a
+              href="https://github.com/settings/personal-access-tokens/new"
+              target="_blank"
+              rel="noopener noreferrer"
+            >创建令牌</a>
+          </p>
+          <p id="shared-sync-message" class="shared-sync-message" hidden></p>
+        </div>
+        <div class="modal-actions">
+          <button
+            id="disconnect-shared-sync"
+            class="button button-quiet"
+            type="button"
+            hidden
+          >
+            断开连接
+          </button>
+          <button class="button button-quiet" type="button" data-close-shared-sync>
+            关闭
+          </button>
+          <button id="connect-shared-sync" class="button button-primary" type="button">
+            连接共享编辑
+          </button>
+        </div>
+      </div>
+    </div>
+
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <script src="vendor/xlsx.full.min.js"></script>
-    <script src="data.js?v=20261204130740"></script>
-    <script src="app.js?v=20261204130740"></script>
+    <script src="data.js?v=20261204134755"></script>
+    <script src="app.js?v=20261204134755"></script>
   </body>
 </html>
