@@ -528,7 +528,7 @@
       : "尚未连接共享编辑";
     elements.sharedSyncStatusCopy.textContent = state.sharedSyncConnected
       ? "协调事项和完成状态会保存到 GitHub 共享数据，其他同事会自动收到更新。"
-      : "查看网页无需登录；编辑人员需要授权一次，之后的修改会保存到共享数据。";
+      : "查看网页无需登录；编辑同事输入管理员提供的共享秘钥即可修改。";
     elements.connectSharedSync.hidden = state.sharedSyncConnected;
     elements.disconnectSharedSync.hidden = !state.sharedSyncConnected;
     elements.sharedTokenInput.disabled = state.sharedSyncConnected;
