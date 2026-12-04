@@ -258,6 +258,7 @@
 
   let toastTimer = null;
   let coordinationSaveTimer = null;
+  let dataRefreshInProgress = false;
 
   init();
 
@@ -266,6 +267,14 @@
     updateMeta();
     renderAll();
     window.setInterval(updateMeta, 60 * 60 * 1000);
+    window.setTimeout(checkForPublishedDataUpdate, 1500);
+    window.setInterval(checkForPublishedDataUpdate, 60 * 1000);
+    window.addEventListener("focus", checkForPublishedDataUpdate);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        checkForPublishedDataUpdate();
+      }
+    });
   }
 
   function loadInitialGroupData() {
@@ -273,9 +282,13 @@
       const stored = window.localStorage.getItem(GROUP_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
+        const storedPeriod = groupPeriodNumber(parsed);
+        const embeddedPeriod = groupPeriodNumber(EMBEDDED_GROUP);
         if (
           isValidGroup(parsed) &&
-          groupPeriodNumber(parsed) >= groupPeriodNumber(EMBEDDED_GROUP)
+          (storedPeriod > embeddedPeriod ||
+            (storedPeriod === embeddedPeriod &&
+              groupRevision(parsed) >= groupRevision(EMBEDDED_GROUP)))
         ) {
           return parsed;
         }
@@ -294,6 +307,68 @@
         return match ? Number(match[0]) : 0;
       })
     );
+  }
+
+  function groupRevision(group) {
+    const timestamp = Date.parse(group?.meta?.generatedAt || "");
+    return Number.isNaN(timestamp) ? 0 : timestamp;
+  }
+
+  function parsePublishedGroupData(source) {
+    const marker = "window.WEEKLY_GROUP_DATA = ";
+    const start = source.indexOf(marker);
+    const end = source.lastIndexOf(";");
+    if (start < 0 || end <= start) {
+      throw new Error("发布数据格式无法识别。");
+    }
+    return JSON.parse(source.slice(start + marker.length, end));
+  }
+
+  async function checkForPublishedDataUpdate() {
+    if (
+      dataRefreshInProgress ||
+      !["http:", "https:"].includes(window.location.protocol) ||
+      document.activeElement?.closest?.("[data-coordination-editor]")
+    ) {
+      return;
+    }
+    dataRefreshInProgress = true;
+    try {
+      const response = await fetch(`data.js?refresh=${Date.now()}`, {
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        return;
+      }
+      const publishedGroup = parsePublishedGroupData(await response.text());
+      if (
+        !isValidGroup(publishedGroup) ||
+        groupRevision(publishedGroup) <= groupRevision(state.group)
+      ) {
+        return;
+      }
+      const selectedIdentity = currentProject()
+        ? projectIdentity(currentProject())
+        : "";
+      state.group = publishedGroup;
+      if (!state.group.divisions[state.activeDivisionKey]) {
+        state.activeDivisionKey = state.group.meta.defaultDivision;
+      }
+      state.data = state.group.divisions[state.activeDivisionKey];
+      state.selectedProjectKey = selectedIdentity
+        ? state.data.projects.find(
+            (project) => projectIdentity(project) === selectedIdentity
+          )?.key || ""
+        : "";
+      updateMeta();
+      renderAll();
+      switchPage(state.page);
+      showToast("检测到已发布的新数据，页面已自动刷新。");
+    } catch (error) {
+      console.warn("Published data refresh could not be completed.", error);
+    } finally {
+      dataRefreshInProgress = false;
+    }
   }
 
   function cloneData(value) {

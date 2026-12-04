@@ -41,6 +41,31 @@ if ($copyCode -ge 8) {
     throw "网页文件同步失败，Robocopy 退出码：$copyCode"
 }
 
+$assetVersion = Get-Date -Format "yyyyMMddHHmmss"
+$indexPath = Join-Path $repoRoot "index.html"
+$indexContent = [System.IO.File]::ReadAllText($indexPath)
+$indexContent = [regex]::Replace(
+    $indexContent,
+    'styles\.css(?:\?v=[^"]*)?',
+    "styles.css?v=$assetVersion"
+)
+$indexContent = [regex]::Replace(
+    $indexContent,
+    'app\.js(?:\?v=[^"]*)?',
+    "app.js?v=$assetVersion"
+)
+$indexContent = [regex]::Replace(
+    $indexContent,
+    'data\.js(?:\?v=[^"]*)?',
+    "data.js?v=$assetVersion"
+)
+[System.IO.File]::WriteAllText(
+    $indexPath,
+    $indexContent,
+    [System.Text.UTF8Encoding]::new($false)
+)
+Write-Host "资源版本：$assetVersion"
+
 $status = git -C $repoRoot status --porcelain
 if ($status) {
     git -C $repoRoot add -A
