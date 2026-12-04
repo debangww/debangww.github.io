@@ -562,7 +562,7 @@
   function githubHeaders(token, includeJson = false) {
     return {
       Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${token}`,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       "X-GitHub-Api-Version": "2022-11-28",
       ...(includeJson ? { "Content-Type": "application/json" } : {}),
     };
@@ -613,23 +613,56 @@
   }
 
   async function fetchPublicSharedState() {
-    const response = await fetch(
-      `https://raw.githubusercontent.com/${SHARED_REPO}/${SHARED_BRANCH}/${SHARED_STATE_PATH}?refresh=${Date.now()}`,
-      { cache: "no-store" }
-    );
-    if (response.status === 404) {
-      return null;
+    const timestamp = Date.now();
+    const sources = [
+      {
+        url: `https://raw.githubusercontent.com/${SHARED_REPO}/${SHARED_BRANCH}/${SHARED_STATE_PATH}?refresh=${timestamp}`,
+        type: "text",
+      },
+      {
+        url: new URL(
+          `${SHARED_STATE_PATH}?refresh=${timestamp}`,
+          window.location.href
+        ).href,
+        type: "text",
+      },
+      {
+        url: `https://api.github.com/repos/${SHARED_REPO}/contents/${SHARED_STATE_PATH}?ref=${SHARED_BRANCH}&refresh=${timestamp}`,
+        type: "contents",
+        headers: githubHeaders(""),
+      },
+    ];
+    let lastError = null;
+    for (const source of sources) {
+      try {
+        const response = await fetch(source.url, {
+          cache: "no-store",
+          ...(source.headers ? { headers: source.headers } : {}),
+        });
+        if (response.status === 404) {
+          continue;
+        }
+        if (!response.ok) {
+          lastError = new Error(`读取共享数据失败（HTTP ${response.status}）。`);
+          continue;
+        }
+        const parsed =
+          source.type === "contents"
+            ? JSON.parse(decodeBase64Utf8((await response.json()).content))
+            : JSON.parse(await response.text());
+        return {
+          ...emptySharedState(),
+          ...parsed,
+          updates:
+            parsed.updates && typeof parsed.updates === "object"
+              ? parsed.updates
+              : {},
+        };
+      } catch (error) {
+        lastError = error;
+      }
     }
-    if (!response.ok) {
-      throw new Error(`读取共享数据失败（HTTP ${response.status}）。`);
-    }
-    const parsed = JSON.parse(await response.text());
-    return {
-      ...emptySharedState(),
-      ...parsed,
-      updates:
-        parsed.updates && typeof parsed.updates === "object" ? parsed.updates : {},
-    };
+    throw lastError || new Error("读取共享数据失败。");
   }
 
   function sharedTimestamp(value) {
