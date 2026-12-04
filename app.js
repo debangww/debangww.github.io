@@ -177,7 +177,7 @@
   ];
   const RISK_FIELD_ORDER = ["项目风险预兆", "风险影响", "责任部门"];
   const EDITABLE_SECTIONS = new Set(["coordination"]);
-  const MAINTAINED_DIVISION_KEYS = new Set(["commercial"]);
+  const MAINTAINED_DIVISION_KEYS = new Set(["commercial", "civil"]);
 
   const initialGroupData = loadInitialGroupData();
   const initialDivisionKey =
@@ -4214,6 +4214,7 @@
     const headers = ["项目号", "项目名称", "修改过的任务"];
     const divisionKeys = [...MAINTAINED_DIVISION_KEYS];
     let modifiedProjectCount = 0;
+    const allExportRows = [];
 
     try {
       const workbook = window.XLSX.utils.book_new();
@@ -4294,27 +4295,25 @@
           "项目名称": row["项目名称"],
           "修改过的任务": row["任务"],
         }));
-        const worksheet = window.XLSX.utils.json_to_sheet(exportRows, {
-          header: headers,
-        });
-        worksheet["!cols"] = [{ wch: 16 }, { wch: 46 }, { wch: 90 }];
-        worksheet["!autofilter"] = {
-          ref: `A1:${window.XLSX.utils.encode_col(headers.length - 1)}${Math.max(
-            1,
-            exportRows.length + 1
-          )}`,
-        };
-        window.XLSX.utils.book_append_sheet(
-          workbook,
-          worksheet,
-          "修改任务"
-        );
+        allExportRows.push(...exportRows);
       });
 
       if (!modifiedProjectCount) {
         showToast("当前没有在平台修改过的项目，无需导出。");
         return;
       }
+
+      const worksheet = window.XLSX.utils.json_to_sheet(allExportRows, {
+          header: headers,
+      });
+      worksheet["!cols"] = [{ wch: 16 }, { wch: 46 }, { wch: 90 }];
+      worksheet["!autofilter"] = {
+        ref: `A1:${window.XLSX.utils.encode_col(headers.length - 1)}${Math.max(
+          1,
+          allExportRows.length + 1
+        )}`,
+      };
+      window.XLSX.utils.book_append_sheet(workbook, worksheet, "修改任务");
 
       const now = new Date();
       const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(
