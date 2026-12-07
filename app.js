@@ -8,7 +8,7 @@
   const WATCH_STORAGE_KEY = "commercial-weekly-dashboard-watchlist-v1";
   const COMPLETION_STORAGE_KEY =
     "commercial-weekly-dashboard-completion-confirmations-v1";
-  const SHARED_KV_BUCKET = "DWuii5uk7YfktzCwumsBLc";
+  const SHARED_KV_BUCKET = "PnVDs5SG7VVH3MJvXAqGFA";
   const SHARED_KV_KEY = "shared-state";
   const SHARED_TOKEN_SESSION_KEY = "commercial-weekly-dashboard-shared-token";
   const EMBEDDED_GROUP = window.WEEKLY_GROUP_DATA;
