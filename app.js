@@ -10,6 +10,9 @@
     "commercial-weekly-dashboard-completion-confirmations-v1";
   const SHARED_KV_BUCKET = "PnVDs5SG7VVH3MJvXAqGFA";
   const SHARED_KV_KEY = "shared-state";
+  const SHARED_GITHUB_REPO = "debangww/debangww.github.io";
+  const SHARED_GITHUB_BRANCH = "main";
+  const SHARED_GITHUB_STATE_PATH = "shared-state.json";
   const SHARED_TOKEN_SESSION_KEY = "commercial-weekly-dashboard-shared-token";
   const EMBEDDED_GROUP = window.WEEKLY_GROUP_DATA;
   const STATUS_ORDER = [
@@ -558,6 +561,36 @@
     document.body.classList.remove("modal-open");
   }
 
+  function usesGitHubSharedKey(token) {
+    return /^(github_pat_|ghp_|gho_)/i.test(String(token || ""));
+  }
+
+  function githubHeaders(token, includeJson = false) {
+    return {
+      Accept: "application/vnd.github+json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(includeJson ? { "Content-Type": "application/json" } : {}),
+    };
+  }
+
+  function decodeBase64Utf8(content) {
+    const binary = window.atob(String(content || "").replace(/\s+/g, ""));
+    const bytes = Uint8Array.from(binary, (character) =>
+      character.charCodeAt(0)
+    );
+    return new TextDecoder().decode(bytes);
+  }
+
+  function encodeBase64Utf8(content) {
+    const bytes = new TextEncoder().encode(content);
+    let binary = "";
+    bytes.forEach((byte) => {
+      binary += String.fromCharCode(byte);
+    });
+    return window.btoa(binary);
+  }
+
   function sharedServiceHeaders(token, includeJson = false) {
     return {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -569,7 +602,72 @@
     return { version: 1, updatedAt: "", updates: {} };
   }
 
+  async function fetchGitHubSharedFileWithToken(token) {
+    const response = await fetch(
+      `https://api.github.com/repos/${SHARED_GITHUB_REPO}/contents/${SHARED_GITHUB_STATE_PATH}?ref=${SHARED_GITHUB_BRANCH}`,
+      { headers: githubHeaders(token), cache: "no-store" }
+    );
+    if (response.status === 404) {
+      return { data: emptySharedState(), sha: "" };
+    }
+    if (!response.ok) {
+      throw new Error(`读取共享数据失败（HTTP ${response.status}）。`);
+    }
+    const body = await response.json();
+    const data = JSON.parse(decodeBase64Utf8(body.content));
+    return {
+      data: {
+        ...emptySharedState(),
+        ...data,
+        updates:
+          data.updates && typeof data.updates === "object" ? data.updates : {},
+      },
+      sha: body.sha || "",
+    };
+  }
+
+  async function fetchGitHubPublicSharedState() {
+    const timestamp = Date.now();
+    const sources = [
+      `https://raw.githubusercontent.com/${SHARED_GITHUB_REPO}/${SHARED_GITHUB_BRANCH}/${SHARED_GITHUB_STATE_PATH}?refresh=${timestamp}`,
+      `https://api.github.com/repos/${SHARED_GITHUB_REPO}/contents/${SHARED_GITHUB_STATE_PATH}?ref=${SHARED_GITHUB_BRANCH}&refresh=${timestamp}`,
+    ];
+    let lastError = null;
+    for (const url of sources) {
+      try {
+        const response = await fetch(url, {
+          headers: githubHeaders(""),
+          cache: "no-store",
+        });
+        if (response.status === 404) {
+          return null;
+        }
+        if (!response.ok) {
+          lastError = new Error(`读取共享数据失败（HTTP ${response.status}）。`);
+          continue;
+        }
+        const parsed = url.includes("/contents/")
+          ? JSON.parse(decodeBase64Utf8((await response.json()).content))
+          : JSON.parse(await response.text());
+        return {
+          ...emptySharedState(),
+          ...parsed,
+          updates:
+            parsed.updates && typeof parsed.updates === "object"
+              ? parsed.updates
+              : {},
+        };
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError || new Error("读取共享数据失败。");
+  }
+
   async function fetchSharedFileWithToken(token) {
+    if (usesGitHubSharedKey(token)) {
+      return fetchGitHubSharedFileWithToken(token);
+    }
     const response = await fetch(
       `https://kvdb.io/${SHARED_KV_BUCKET}/${SHARED_KV_KEY}?refresh=${Date.now()}`,
       {
@@ -595,25 +693,26 @@
   }
 
   async function fetchPublicSharedState() {
-    const response = await fetch(
-      `https://kvdb.io/${SHARED_KV_BUCKET}/${SHARED_KV_KEY}?refresh=${Date.now()}`,
-      { cache: "no-store" }
-    );
-    if (response.status === 404) {
-      return null;
+    try {
+      const response = await fetch(
+        `https://kvdb.io/${SHARED_KV_BUCKET}/${SHARED_KV_KEY}?refresh=${Date.now()}`,
+        { cache: "no-store" }
+      );
+      if (response.ok) {
+        const parsed = JSON.parse(await response.text());
+        return {
+          ...emptySharedState(),
+          ...parsed,
+          updates:
+            parsed.updates && typeof parsed.updates === "object"
+              ? parsed.updates
+              : {},
+        };
+      }
+    } catch (error) {
+      console.warn("Primary shared state could not be read.", error);
     }
-    if (!response.ok) {
-      throw new Error(`读取共享数据失败（HTTP ${response.status}）。`);
-    }
-    const parsed = JSON.parse(await response.text());
-    return {
-      ...emptySharedState(),
-      ...parsed,
-      updates:
-        parsed.updates && typeof parsed.updates === "object"
-          ? parsed.updates
-          : {},
-    };
+    return fetchGitHubPublicSharedState();
   }
 
   function sharedTimestamp(value) {
@@ -764,7 +863,36 @@
     return changed;
   }
 
+  async function writeGitHubSharedState(token, data, sha, message) {
+    const response = await fetch(
+      `https://api.github.com/repos/${SHARED_GITHUB_REPO}/contents/${SHARED_GITHUB_STATE_PATH}`,
+      {
+        method: "PUT",
+        headers: githubHeaders(token, true),
+        body: JSON.stringify({
+          message,
+          content: encodeBase64Utf8(JSON.stringify(data, null, 2)),
+          branch: SHARED_GITHUB_BRANCH,
+          ...(sha ? { sha } : {}),
+        }),
+      }
+    );
+    if (response.status === 409) {
+      return false;
+    }
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new Error("共享秘钥无效、已过期或没有编辑权限。");
+      }
+      throw new Error(`保存共享数据失败（HTTP ${response.status}）。`);
+    }
+    return true;
+  }
+
   async function writeSharedState(token, data, sha, message) {
+    if (usesGitHubSharedKey(token)) {
+      return writeGitHubSharedState(token, data, sha, message);
+    }
     const response = await fetch(
       `https://kvdb.io/${SHARED_KV_BUCKET}/${SHARED_KV_KEY}`,
       {
