@@ -2543,7 +2543,7 @@
       return [
         sourceEntry?.[1]?.label || label,
         valueToText(sourceEntry?.[1]?.value),
-        sourceEntry?.[0] || "",
+        sourceEntry?.[0] || preferredColumn,
       ];
     });
     return `
@@ -4654,6 +4654,14 @@
       });
       const production = normalizeProduction(merged["生产处"]);
       const developer = valueToText(merged["开发处"]) || "未标注";
+      if (
+        (state.activeDivisionKey === "commercial" &&
+          developer.startsWith("民用")) ||
+        (state.activeDivisionKey === "civil" &&
+          developer.startsWith("商用"))
+      ) {
+        continue;
+      }
       const stage = canonicalStage(merged["项目阶段"]);
       const projectId = valueToText(merged["NPI管理序号"]);
       const status =
