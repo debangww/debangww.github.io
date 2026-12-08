@@ -1070,7 +1070,7 @@
 
   function renderOverview() {
     const allProjects = state.data.projects;
-    const developers = uniqueSorted(allProjects.map((project) => project.developer || "未标注"));
+    const developers = uniqueSorted(allProjects.map((project) => projectDeveloper(project)));
     const productionOffices = uniqueSorted(
       allProjects.map((project) => normalizeProduction(project.production))
     );
@@ -1200,7 +1200,7 @@
     const normal = projects.filter((project) => project.status === "正常推进").length;
     const delayed = projects.filter((project) => project.status === "项目后延");
     const paused = projects.filter((project) => project.status === "项目暂停").length;
-    const developers = countBy(projects, (project) => project.developer || "未标注");
+    const developers = countBy(projects, (project) => projectDeveloper(project));
     const productionOffices = countBy(projects, (project) =>
       normalizeProduction(project.production)
     );
@@ -1447,7 +1447,7 @@
     const entries = uniqueDeveloperNames()
       .map((developer) => {
         const developerProjects = projects.filter(
-          (project) => (project.developer || "未标注") === developer
+          (project) => projectDeveloper(project) === developer
         );
         return {
           label: developer,
@@ -1635,7 +1635,7 @@
           project.id,
           project.customer,
           project.category,
-          project.developer,
+          projectDeveloper(project),
           projectSupervisor(project),
         ].some((value) => normalizeLabel(value).includes(query));
       })
@@ -1672,7 +1672,7 @@
                       ? '<span class="project-completion-check"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg></span>'
                       : ""
                   }${escapeHTML(project.name)}</strong>
-                  <span>${escapeHTML(project.developer)} · ${escapeHTML(
+                  <span>${escapeHTML(projectDeveloper(project))} · ${escapeHTML(
                     projectSupervisor(project)
                   )}</span>
                 </span>
@@ -1827,7 +1827,7 @@
                 }</small>
               </span>
             </td>
-            <td>${escapeHTML(project.developer || "未标注")}</td>
+            <td>${escapeHTML(projectDeveloper(project))}</td>
             <td>${escapeHTML(normalizeProduction(project.production))}</td>
             <td>${escapeHTML(canonicalStage(project.stage))}</td>
             <td>${statusPill(project.status)}</td>
@@ -1845,7 +1845,7 @@
 
   function renderArchiveSelector() {
     const officeProjects = state.data.projects.filter(
-      (project) => (project.developer || "未标注") === state.archiveOffice
+      (project) => projectDeveloper(project) === state.archiveOffice
     );
     const supervisorCounts = countBy(
       officeProjects,
@@ -1876,7 +1876,7 @@
   function renderArchiveDirectory() {
     const office = state.archiveOffice;
     const allOfficeProjects = state.data.projects
-      .filter((project) => (project.developer || "未标注") === office)
+      .filter((project) => projectDeveloper(project) === office)
       .sort(compareProjectRisk);
     const supervisorCounts = countBy(allOfficeProjects, (project) =>
       projectSupervisor(project)
@@ -2120,7 +2120,7 @@
         return bTime.localeCompare(aTime);
       });
     const statusCounts = countBy(projects, (project) => project.status || "状态未标注");
-    const offices = uniqueSorted(projects.map((project) => project.developer || "未标注"));
+    const offices = uniqueSorted(projects.map((project) => projectDeveloper(project)));
 
     elements.watchNavCount.textContent = String(projects.length);
     elements.watchNavCount.hidden = projects.length === 0;
@@ -2172,7 +2172,7 @@
   function renderArchiveDetail(project) {
     const developerPeers = state.data.projects.filter((candidate) => {
       return (
-        candidate.developer === project.developer &&
+        projectDeveloper(candidate) === projectDeveloper(project) &&
         (!state.archiveSupervisor ||
           projectSupervisor(candidate) === state.archiveSupervisor)
       );
@@ -2213,7 +2213,7 @@
       ["项目等级", level || "未标注"],
       ["NPI 专员", rawValue(project, FIELD_ALIASES.specialist) || "待补充"],
       ["项目主管", projectSupervisor(project)],
-      ["开发处", project.developer || "未标注"],
+      ["开发处", projectDeveloper(project)],
       ["生产处", normalizeProduction(project.production)],
     ];
     const timeline = [
@@ -2263,7 +2263,7 @@
               ? '<button class="completion-toggle is-confirmed" type="button" data-confirm-completion data-completion-action="undo"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-close"></use></svg>撤销完成</button>'
               : '<button class="completion-toggle" type="button" data-confirm-completion><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-check"></use></svg>确认完成</button>'
           }
-          <span>${escapeHTML(project.developer)} · ${escapeHTML(
+          <span>${escapeHTML(projectDeveloper(project))} · ${escapeHTML(
             state.archiveSupervisor || "全部项目主管"
           )}</span>
         </div>
@@ -2276,7 +2276,7 @@
               NPI · ${escapeHTML(npiSpecialist)}
             </span>
             <span class="dossier-meta-item">项目等级 · ${escapeHTML(level || "未标注")}</span>
-            <span class="dossier-meta-item">${escapeHTML(project.developer)}</span>
+            <span class="dossier-meta-item">${escapeHTML(projectDeveloper(project))}</span>
           </span>
           <span class="dossier-status-group">
             ${
@@ -2734,12 +2734,12 @@
       project.id || "",
       project.name || "",
       project.customer || "",
-      project.developer || "",
+      projectDeveloper(project),
     ].join("::");
   }
 
   function legacyProjectIdentity(project) {
-    return [project.id || "", project.name || "", project.customer || "", project.developer || ""].join(
+    return [project.id || "", project.name || "", project.customer || "", projectDeveloper(project)].join(
       "::"
     );
   }
@@ -3399,7 +3399,7 @@
       if (
         options.ignore !== "developer" &&
         state.filters.developer &&
-        (project.developer || "未标注") !== state.filters.developer
+        projectDeveloper(project) !== state.filters.developer
       ) {
         return false;
       }
@@ -3420,7 +3420,7 @@
 
   function uniqueDeveloperNames() {
     const developerOrder = DEVELOPER_ORDERS[state.activeDivisionKey] || [];
-    const present = [...new Set(state.data.projects.map((project) => project.developer || "未标注"))];
+    const present = [...new Set(state.data.projects.map((project) => projectDeveloper(project)))];
     const remaining = present
       .filter((developer) => !developerOrder.includes(developer))
       .sort((a, b) => a.localeCompare(b, "zh-CN"));
@@ -3430,7 +3430,7 @@
   function developerGroups() {
     const groups = new Map();
     state.data.projects.forEach((project) => {
-      const developer = project.developer || "未标注";
+      const developer = projectDeveloper(project);
       if (!groups.has(developer)) {
         groups.set(developer, []);
       }
@@ -3566,6 +3566,13 @@
     return divisionKey === "commercial"
       ? COMMERCIAL_DEVELOPER_ALIASES[developer] || developer
       : developer;
+  }
+
+  function projectDeveloper(project, divisionKey = state.activeDivisionKey) {
+    return normalizeDeveloperName(
+      project?.developer || project?.raw?.["开发处"],
+      divisionKey
+    );
   }
 
   function normalizeGroupDeveloperNames(group) {
@@ -3861,9 +3868,9 @@
     }
     state.selectedProjectKey = key;
     state.detailReturnPage = returnPage;
-    state.archiveOffice = project.developer || "未标注";
+    state.archiveOffice = projectDeveloper(project);
     state.archiveSupervisor = projectSupervisor(project);
-    state.filters.developer = project.developer || "未标注";
+    state.filters.developer = projectDeveloper(project);
     switchPage("archives");
     renderOverview();
     renderArchiveSelector();
@@ -4354,7 +4361,7 @@
               "项目名称": project.name,
               "客户代码": project.customer || "",
               "项目品类": project.category || "",
-              "开发处": project.developer || "",
+              "开发处": projectDeveloper(project),
               "项目主管": projectSupervisor(project),
               "NPI专员": rawValue(project, FIELD_ALIASES.specialist),
               "项目等级": rawValue(project, FIELD_ALIASES.level),
