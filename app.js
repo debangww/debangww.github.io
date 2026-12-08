@@ -34,8 +34,8 @@
   ];
   const DEVELOPER_ORDERS = {
     commercial: [
-      "照明+智能控制组",
       "照明+产品开发一组",
+      "照明+产品开发二组",
       "商用室内开发一组",
       "商用室内开发二组",
       "商用室内开发三组",
@@ -49,6 +49,17 @@
       "民用灯具开发一组",
       "民用灯具开发二组",
     ],
+  };
+  const COMMERCIAL_DEVELOPER_ALIASES = {
+    "照明+智能控制组": "照明+产品开发二组",
+    开发一组: "照明+产品开发一组",
+    开发二组: "照明+产品开发二组",
+    商用室内一组: "商用室内开发一组",
+    商用室内二组: "商用室内开发二组",
+    商用室内三组: "商用室内开发三组",
+    商用户外一组: "商用户外开发一组",
+    商用户外二组: "商用户外开发二组",
+    商用户外三组: "商用户外开发三组",
   };
   const DELAY_RESPONSIBILITY_COLUMNS = {
     commercial: {
@@ -316,13 +327,13 @@
             (storedPeriod === embeddedPeriod &&
               groupRevision(parsed) >= groupRevision(EMBEDDED_GROUP)))
         ) {
-          return parsed;
+          return normalizeGroupDeveloperNames(parsed);
         }
       }
     } catch (error) {
       console.warn("Stored dashboard group could not be loaded.", error);
     }
-    return cloneData(EMBEDDED_GROUP);
+    return normalizeGroupDeveloperNames(cloneData(EMBEDDED_GROUP));
   }
 
   function groupPeriodNumber(group) {
@@ -3550,6 +3561,29 @@
     return text ? text.replace(/\s*[\r\n]+\s*/g, " / ") : "未标注";
   }
 
+  function normalizeDeveloperName(value, divisionKey = state.activeDivisionKey) {
+    const developer = valueToText(value) || "未标注";
+    return divisionKey === "commercial"
+      ? COMMERCIAL_DEVELOPER_ALIASES[developer] || developer
+      : developer;
+  }
+
+  function normalizeGroupDeveloperNames(group) {
+    Object.entries(group.divisions || {}).forEach(([divisionKey, dataset]) => {
+      (dataset.projects || []).forEach((project) => {
+        const developer = normalizeDeveloperName(
+          project.developer || project.raw?.["开发处"],
+          divisionKey
+        );
+        project.developer = developer;
+        if (project.raw) {
+          project.raw["开发处"] = developer;
+        }
+      });
+    });
+    return group;
+  }
+
   function canonicalStage(value) {
     const stage = valueToText(value);
     if (stage === "设计评审") {
@@ -4653,15 +4687,11 @@
         }
       });
       const production = normalizeProduction(merged["生产处"]);
-      const developer = valueToText(merged["开发处"]) || "未标注";
-      if (
-        (state.activeDivisionKey === "commercial" &&
-          developer.startsWith("民用")) ||
-        (state.activeDivisionKey === "civil" &&
-          developer.startsWith("商用"))
-      ) {
-        continue;
-      }
+      const developer = normalizeDeveloperName(
+        merged["开发处"],
+        state.activeDivisionKey
+      );
+      merged["开发处"] = developer;
       const stage = canonicalStage(merged["项目阶段"]);
       const projectId = valueToText(merged["NPI管理序号"]);
       const status =
