@@ -61,6 +61,12 @@
     商用户外二组: "商用户外开发二组",
     商用户外三组: "商用户外开发三组",
   };
+  const CIVIL_DEVELOPER_ALIASES = {
+    民用光源一组: "民用光源开发一组",
+    民用光源二组: "民用光源开发二组",
+    民用灯具一组: "民用灯具开发一组",
+    民用灯具二组: "民用灯具开发二组",
+  };
   const DELAY_RESPONSIBILITY_COLUMNS = {
     commercial: {
       后延问题: "AO",
@@ -3565,7 +3571,7 @@
     const developer = valueToText(value) || "未标注";
     return divisionKey === "commercial"
       ? COMMERCIAL_DEVELOPER_ALIASES[developer] || developer
-      : developer;
+      : CIVIL_DEVELOPER_ALIASES[developer] || developer;
   }
 
   function projectDeveloper(project, divisionKey = state.activeDivisionKey) {
