@@ -2741,13 +2741,26 @@
       project.name || "",
       project.customer || "",
       projectDeveloper(project),
+      !project.name ||
+        project.name === "未填写项目名称" ||
+        /^(SY|MY)$/i.test(project.id || "")
+        ? project.sourceRow || project.key || ""
+        : "",
     ].join("::");
   }
 
   function legacyProjectIdentity(project) {
-    return [project.id || "", project.name || "", project.customer || "", projectDeveloper(project)].join(
-      "::"
-    );
+    return [
+      project.id || "",
+      project.name || "",
+      project.customer || "",
+      projectDeveloper(project),
+      !project.name ||
+        project.name === "未填写项目名称" ||
+        /^(SY|MY)$/i.test(project.id || "")
+        ? project.sourceRow || project.key || ""
+        : "",
+    ].join("::");
   }
 
   function getManualEdit(project, section) {
@@ -4674,10 +4687,15 @@
           }
         }
       });
-      const name = record["项目名称"];
-      if (!name || name === "合计" || name === "小计") {
+      const name = valueToText(record["项目名称"]);
+      if (name === "合计" || name === "小计") {
         continue;
       }
+      const displayName =
+        name ||
+        (/^(SY|MY)$/i.test(valueToText(record["NPI管理序号"]))
+          ? "项目计划待更新"
+          : "未填写项目名称");
 
       let summary = {};
       let bestScore = -100;
@@ -4724,7 +4742,7 @@
         divisionKey: state.activeDivisionKey,
         sourceRow: rowIndex + 1,
         id: projectId,
-        name,
+        name: displayName,
         status,
         stage,
         developer,
