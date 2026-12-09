@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "updatedAt": "2026-12-09T08:10:43.297Z",
+  "version": 3,
+  "updatedAt": "2026-12-09T09:34:45.912Z",
   "store": {
     "outdoor-01": [
       {
@@ -1921,7 +1921,7 @@
         "endWeek": "2026-W50",
         "startDate": "2026-12-07",
         "endDate": "2026-12-09",
-        "requiredDate": "",
+        "requiredDate": "2026-12-09",
         "endBasis": "按当前进展持续",
         "status": "Open",
         "department": "开发",
@@ -1930,9 +1930,9 @@
         "proposedWeek": "WK50",
         "acceptance": "",
         "improvement": "1、EMC失效，叫原计划认证延迟3周；需求最晚本周完成认证样品送样——张祎东12/9",
-        "remark": "",
+        "remark": "12/9确认可以先寄送 开发回复12/10寄出",
         "nudd": "",
-        "detail": "1、EMC失效，叫原计划认证延迟3周；需求最晚本周完成认证样品送样——张祎东12/9",
+        "detail": "1、EMC失效，叫原计划认证延迟3周；需求最晚本周完成认证样品送样——张祎东12/9\n12/9确认可以先寄送 开发回复12/10寄出",
         "redFields": [
           "improvement"
         ],
