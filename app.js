@@ -831,9 +831,28 @@
     sharedRefreshInProgress = true;
     try {
       const token = loadSharedToken();
-      const shared = token
-        ? (await fetchSharedFileWithToken(token)).data
-        : await fetchPublicSharedState();
+      let shared;
+      if (token) {
+        const sharedFile = await fetchSharedFileWithToken(token);
+        shared = sharedFile.data;
+        if (mergeLocalChangesIntoSharedState(shared)) {
+          shared.version = 1;
+          shared.updatedAt = new Date().toISOString();
+          if (
+            !(await writeSharedState(
+              token,
+              shared,
+              sharedFile.sha,
+              "同步本机关注项目"
+            ))
+          ) {
+            throw new Error("共享数据发生并发更新，请稍后重试。");
+          }
+          state.sharedStateUpdatedAt = shared.updatedAt;
+        }
+      } else {
+        shared = await fetchPublicSharedState();
+      }
       if (
         !shared ||
         (!force &&
