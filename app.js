@@ -780,6 +780,28 @@
         }
       }
     });
+    Object.entries(sharedState.watchedProjects || {}).forEach(
+      ([identity, sharedWatch]) => {
+        const current = state.watchedProjects?.[identity] || null;
+        const sharedTime = sharedTimestamp(
+          sharedWatch?.updatedAt || sharedWatch?.addedAt
+        );
+        const currentTime = sharedTimestamp(
+          current?.updatedAt || current?.addedAt
+        );
+        if (sharedTime >= currentTime) {
+          state.watchedProjects[identity] = {
+            watched: sharedWatch?.watched !== false,
+            addedAt: sharedWatch?.addedAt || "",
+            updatedAt:
+              sharedWatch?.updatedAt ||
+              sharedWatch?.addedAt ||
+              new Date().toISOString(),
+          };
+          changed = true;
+        }
+      }
+    );
     if (changed) {
       window.localStorage.setItem(
         EDITS_STORAGE_KEY,
@@ -788,6 +810,10 @@
       window.localStorage.setItem(
         COMPLETION_STORAGE_KEY,
         JSON.stringify(state.completionConfirmations)
+      );
+      window.localStorage.setItem(
+        WATCH_STORAGE_KEY,
+        JSON.stringify(state.watchedProjects)
       );
     }
     state.sharedStateUpdatedAt = sharedState.updatedAt || "";
@@ -878,6 +904,20 @@
         }
       }
     );
+    sharedState.watchedProjects = sharedState.watchedProjects || {};
+    Object.entries(state.watchedProjects || {}).forEach(([identity, localWatch]) => {
+      const remoteWatch = sharedState.watchedProjects[identity];
+      const localTime = sharedTimestamp(
+        localWatch?.updatedAt || localWatch?.addedAt
+      );
+      const remoteTime = sharedTimestamp(
+        remoteWatch?.updatedAt || remoteWatch?.addedAt
+      );
+      if (!remoteWatch || localTime > remoteTime) {
+        sharedState.watchedProjects[identity] = cloneData(localWatch);
+        changed = true;
+      }
+    });
     return changed;
   }
 
@@ -972,6 +1012,23 @@
     } catch (error) {
       console.error(error);
       showToast(`共享保存失败：${error.message}`);
+    }
+  }
+
+  async function pushSharedWatchlist(identity, project) {
+    if (!loadSharedToken()) {
+      return;
+    }
+    try {
+      await mutateSharedState((data) => {
+        data.watchedProjects = data.watchedProjects || {};
+        data.watchedProjects[identity] = cloneData(
+          state.watchedProjects[identity]
+        );
+      }, `${isWatched(project) ? "更新关注" : "取消关注"}：${project.name || displayProjectId(project)}`);
+    } catch (error) {
+      console.error(error);
+      showToast(`关注项目共享保存失败：${error.message}`);
     }
   }
 
@@ -3073,23 +3130,31 @@
   }
 
   function isWatched(project) {
-    return Boolean(
+    const watched =
       state.watchedProjects[projectIdentity(project)] ||
-        state.watchedProjects[legacyProjectIdentity(project)]
-    );
+      state.watchedProjects[legacyProjectIdentity(project)];
+    return Boolean(watched && watched.watched !== false);
   }
 
   function toggleWatchedProject(project) {
     const identity = projectIdentity(project);
     const legacyIdentity = legacyProjectIdentity(project);
     const watched = isWatched(project);
+    const now = new Date().toISOString();
     if (watched) {
-      delete state.watchedProjects[identity];
       delete state.watchedProjects[legacyIdentity];
+      state.watchedProjects[identity] = {
+        watched: false,
+        addedAt: state.watchedProjects[identity]?.addedAt || "",
+        updatedAt: now,
+      };
     } else {
       state.watchedProjects[identity] = {
-        addedAt: new Date().toISOString(),
+        watched: true,
+        addedAt: now,
+        updatedAt: now,
       };
+      delete state.watchedProjects[legacyIdentity];
     }
     window.localStorage.setItem(
       WATCH_STORAGE_KEY,
@@ -3097,6 +3162,7 @@
     );
     renderArchive();
     renderWatchlist();
+    pushSharedWatchlist(identity, project);
     showToast(
       isWatched(project) ? "已将项目加入关注。" : "已取消关注该项目。"
     );
