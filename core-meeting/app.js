@@ -2786,9 +2786,17 @@
   window.addEventListener("hashchange", route);
   document.querySelector("#project-count").textContent = `${projects.length} 个核心项目`;
   async function boot() {
-    await initializeSharedStore();
+    setPersistenceStatus("正在连接共享数据…", "saving");
     route();
-    if (sharedTaskStore) window.setInterval(refreshSharedStore, 15000);
+    try {
+      await initializeSharedStore();
+      const project = currentProject();
+      if (project) renderProjectPage(project, true);
+      else renderProjectsPage();
+      if (sharedTaskStore) window.setInterval(refreshSharedStore, 15000);
+    } catch {
+      setPersistenceStatus("本机浏览模式", "local");
+    }
   }
   boot();
 })();
