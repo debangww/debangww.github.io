@@ -647,6 +647,7 @@
   async function fetchGitHubPublicSharedState() {
     const timestamp = Date.now();
     const sources = [
+      `${new URL("shared-state.json", window.location.href).href}?refresh=${timestamp}`,
       `https://raw.githubusercontent.com/${SHARED_GITHUB_REPO}/${SHARED_GITHUB_BRANCH}/${SHARED_GITHUB_STATE_PATH}?refresh=${timestamp}`,
       `https://api.github.com/repos/${SHARED_GITHUB_REPO}/contents/${SHARED_GITHUB_STATE_PATH}?ref=${SHARED_GITHUB_BRANCH}&refresh=${timestamp}`,
     ];
