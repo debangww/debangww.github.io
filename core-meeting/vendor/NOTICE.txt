@@ -1,0 +1,13 @@
+Third-party browser libraries
+
+SheetJS Community Edition
+Version: 0.20.3
+Project: https://sheetjs.com/
+License: Apache-2.0
+File: xlsx.full.min.js
+
+ExcelJS
+Version: 4.4.0
+Project: https://github.com/exceljs/exceljs
+License: MIT
+File: exceljs.min.js

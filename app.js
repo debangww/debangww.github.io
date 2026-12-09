@@ -300,6 +300,7 @@
 
   function init() {
     bindEvents();
+    updateCoreMeetingNav();
     updateMeta();
     renderAll();
     updateSharedSyncControl();
@@ -3777,6 +3778,7 @@
     }
     state.activeDivisionKey = divisionKey;
     state.data = state.group.divisions[divisionKey];
+    updateCoreMeetingNav();
     state.filters = { status: "", developer: "", production: "" };
     state.archiveOffice = "";
     state.archiveSupervisor = "";
@@ -3789,6 +3791,11 @@
     renderAll();
     switchPage("overview");
     showToast(`已切换至${state.data.meta.divisionName || divisionKey}。`);
+  }
+
+  function updateCoreMeetingNav() {
+    const nav = document.getElementById("core-meeting-nav");
+    if (nav) nav.hidden = state.activeDivisionKey !== "commercial";
   }
 
   function switchPage(page) {

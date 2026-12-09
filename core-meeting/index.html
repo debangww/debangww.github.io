@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="通用照明事业群核心项目任务管理，支持商用户外与商用室内项目任务维护。"
+    />
+    <title>核心项目会议</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css?v=28" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#/" aria-label="返回全部核心项目">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" role="img">
+            <rect x="2" y="2" width="32" height="32" rx="11" fill="currentColor" />
+            <path
+              d="M10 18.4 15.3 24 26.5 12.8"
+              fill="none"
+              stroke="white"
+              stroke-width="3.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-title">核心项目会议</span>
+          <span class="brand-subtitle">通用照明事业群</span>
+        </span>
+      </a>
+      <div class="topbar-actions">
+        <a class="topbar-count" href="../">返回周报</a>
+        <button class="topbar-count" id="connect-shared" type="button" hidden>共享编辑</button>
+        <span class="topbar-count" id="project-count">30 个核心项目</span>
+        <span class="local-status">
+          <span class="local-status-dot" aria-hidden="true"></span>
+          <span class="local-status-text">准备保存</span>
+        </span>
+      </div>
+    </header>
+
+    <main id="app"></main>
+
+    <div id="drawer-root"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="./data.js?v=28"></script>
+    <script src="./app.js?v=28"></script>
+  </body>
+</html>
