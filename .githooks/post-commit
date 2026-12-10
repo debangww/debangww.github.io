@@ -1,0 +1,52 @@
+#!/bin/sh
+set -u
+
+branch="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
+if [ "$branch" != "main" ]; then
+  exit 0
+fi
+
+git_dir="$(git rev-parse --git-dir)"
+if [ -d "$git_dir/rebase-merge" ] || [ -d "$git_dir/rebase-apply" ]; then
+  exit 0
+fi
+
+if ! git remote get-url origin >/dev/null 2>&1; then
+  exit 0
+fi
+
+push_with_retry() {
+  attempt=1
+  while [ "$attempt" -le 3 ]; do
+    if git push origin main; then
+      return 0
+    fi
+    sleep 3
+    attempt=$((attempt + 1))
+  done
+
+  if git remote get-url ssh-origin >/dev/null 2>&1 &&
+    git push ssh-origin main; then
+    return 0
+  fi
+  return 1
+}
+
+echo "[auto-push] Pushing main to origin..."
+if push_with_retry; then
+  exit 0
+fi
+
+echo "[auto-push] Remote changed; syncing and retrying..."
+if GIT_EDITOR=true git pull --rebase --autostash origin main; then
+  if push_with_retry; then
+    exit 0
+  fi
+elif GIT_EDITOR=true git pull --rebase --autostash ssh-origin main; then
+  if push_with_retry; then
+    exit 0
+  fi
+fi
+
+echo "[auto-push] Automatic push failed. Resolve the Git issue and push manually." >&2
+exit 1

@@ -82,6 +82,14 @@ if ($status) {
 
 if (-not $SkipPush) {
     Write-Host "正在推送到 GitHub..." -ForegroundColor Cyan
+    git -C $repoRoot fetch origin
+    if ($LASTEXITCODE -ne 0) {
+        throw "获取 GitHub 最新内容失败，请检查网络后重新运行。"
+    }
+    git -C $repoRoot pull --rebase --autostash origin main
+    if ($LASTEXITCODE -ne 0) {
+        throw "合并 GitHub 最新内容失败，请解决冲突后重新运行。"
+    }
     git -C $repoRoot push origin main
     if ($LASTEXITCODE -ne 0) {
         throw "推送到 GitHub 失败，请检查网络后重新运行。"

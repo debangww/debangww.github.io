@@ -45,6 +45,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\publish-site.ps1
 
 脚本会复制静态文件、创建 Git 提交并推送到 `main` 分支。每次发布都会保留在 Git 历史中，可随时回退。
 
+本机已启用提交后自动推送：修改内容完成并创建提交后，会自动推送到 GitHub Pages。如果同事先更新了远端仓库，脚本和自动推送都会先拉取并合并最新内容，再推送本次修改。
+
 ## 共享编辑
 
 查看网页不需要登录。需要参与共享编辑的同事：
