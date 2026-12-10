@@ -6539,6 +6539,28 @@ textarea {
   }
 }
 
+/* Project detail is an immersive view: the global navigation is restored on return. */
+body.is-project-detail .app-topnav {
+  display: none;
+}
+
+body.is-project-detail .workspace,
+body.is-project-detail .app-topnav + .app-shell .workspace {
+  width: min(100%, 1800px);
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+body.is-project-detail .dossier-sticky-head {
+  top: 0.75rem;
+}
+
+@media (min-width: 901px) {
+  body.is-project-detail .dossier-detail-shell {
+    height: calc(100vh - 1.5rem);
+  }
+}
+
 @media (max-width: 900px) {
   .dossier-scroll-content {
     display: grid;

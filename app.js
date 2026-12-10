@@ -2148,6 +2148,7 @@
     elements.archiveDetail.hidden = !hasSelection;
     elements.archiveClear.hidden = !hasOffice;
     elements.officeOverviewBack.hidden = !hasSelection;
+    syncProjectDetailMode();
 
     renderOverview();
     if (!hasOffice) {
@@ -3855,6 +3856,16 @@
     return escapeHTML(value).replaceAll("`", "&#096;");
   }
 
+  function syncProjectDetailMode() {
+    const isProjectDetail =
+      state.page === "archives" &&
+      Boolean(state.selectedProjectKey) &&
+      state.data.projects.some(
+        (project) => project.key === state.selectedProjectKey
+      );
+    document.body.classList.toggle("is-project-detail", isProjectDetail);
+  }
+
   function switchDivision(divisionKey) {
     if (
       divisionKey === state.activeDivisionKey ||
@@ -3902,6 +3913,7 @@
     });
     elements.pageTitle.textContent = titles[page] || "项目周报";
     document.body.dataset.page = page;
+    syncProjectDetailMode();
     document.querySelectorAll(".nav-item").forEach((item) => {
       item.classList.toggle("is-active", item.dataset.page === page);
     });
