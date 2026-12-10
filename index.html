@@ -13,7 +13,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://debangww.github.io/" />
     <title>项目周报</title>
-    <link rel="stylesheet" href="styles.css?v=202612101430" />
+    <link rel="stylesheet" href="styles.css?v=202612101500" />
   </head>
   <body class="is-access-locked" data-page="overview">
     <svg class="svg-sprite" aria-hidden="true">
@@ -671,6 +671,30 @@
           <svg class="icon" aria-hidden="true"><use href="#icon-lock"></use></svg>
         </div>
         <p class="section-kicker">ACCESS VERIFICATION</p>
+        <div
+          class="access-division-switcher"
+          role="tablist"
+          aria-label="选择事业部"
+        >
+          <button
+            class="access-division-option is-active"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            data-access-division="commercial"
+          >
+            商用照明事业部
+          </button>
+          <button
+            class="access-division-option"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-access-division="civil"
+          >
+            民用照明事业部
+          </button>
+        </div>
         <h2 id="division-access-title">
           进入<span id="division-access-name">商用照明事业部</span>
         </h2>
@@ -711,7 +735,7 @@
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <script src="vendor/xlsx.full.min.js"></script>
-    <script src="data.js?v=202612101430"></script>
-    <script src="app.js?v=202612101430"></script>
+    <script src="data.js?v=202612101500"></script>
+    <script src="app.js?v=202612101500"></script>
   </body>
 </html>

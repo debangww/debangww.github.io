@@ -3124,6 +3124,41 @@ body.is-access-locked .app-shell {
   stroke-width: 2;
 }
 
+.access-division-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  max-width: 26rem;
+  margin: 0 auto 1.25rem;
+  padding: 0.25rem;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+}
+
+.access-division-option {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 0.6875rem;
+}
+
+.access-division-option:hover {
+  color: var(--ink);
+}
+
+.access-division-option.is-active {
+  color: var(--brand);
+  background: #fff;
+  box-shadow: 0 0.25rem 0.875rem rgb(25 37 62 / 9%);
+}
+
 .access-gate-card h2 {
   margin: 0;
   color: var(--ink);

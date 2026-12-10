@@ -408,6 +408,11 @@
     }
     state.pendingAccessDivisionKey = divisionKey;
     elements.divisionAccessName.textContent = access.label;
+    document.querySelectorAll("[data-access-division]").forEach((button) => {
+      const selected = button.dataset.accessDivision === divisionKey;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-selected", String(selected));
+    });
     elements.divisionAccessInput.value = "";
     elements.divisionAccessSubmit.disabled = false;
     elements.divisionAccessSubmit.textContent = "进入";
@@ -4198,6 +4203,14 @@
 
   function bindEvents() {
     document.addEventListener("click", (event) => {
+      const accessDivisionButton = event.target.closest(
+        "[data-access-division]"
+      );
+      if (accessDivisionButton) {
+        showDivisionAccessGate(accessDivisionButton.dataset.accessDivision);
+        return;
+      }
+
       const divisionButton = event.target.closest(".division-tab[data-division]");
       if (divisionButton) {
         switchDivision(divisionButton.dataset.division);
