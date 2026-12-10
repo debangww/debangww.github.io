@@ -304,6 +304,7 @@
     divisionAccessInput: document.getElementById("division-access-input"),
     divisionAccessSubmit: document.getElementById("division-access-submit"),
     divisionAccessMessage: document.getElementById("division-access-message"),
+    celebrationCanvas: document.getElementById("celebration-canvas"),
     workbookFile: document.getElementById("workbook-file"),
     fileDropTitle: document.getElementById("file-drop-title"),
     fileDropDetail: document.getElementById("file-drop-detail"),
@@ -315,6 +316,7 @@
 
   let toastTimer = null;
   let coordinationSaveTimer = null;
+  let celebrationAnimationFrame = null;
   let dataRefreshInProgress = false;
   let sharedRefreshInProgress = false;
 
@@ -442,6 +444,108 @@
       .join("");
   }
 
+  function launchCelebration(originElement) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    const canvas = elements.celebrationCanvas;
+    const context = canvas?.getContext("2d");
+    if (!context) {
+      return;
+    }
+    if (celebrationAnimationFrame) {
+      window.cancelAnimationFrame(celebrationAnimationFrame);
+    }
+
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(viewportWidth * pixelRatio);
+    canvas.height = Math.round(viewportHeight * pixelRatio);
+    canvas.style.width = `${viewportWidth}px`;
+    canvas.style.height = `${viewportHeight}px`;
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    context.clearRect(0, 0, viewportWidth, viewportHeight);
+
+    const originRect = originElement.getBoundingClientRect();
+    const originX = originRect.left + originRect.width / 2;
+    const originY = originRect.top + originRect.height / 2;
+    const colors = ["#38BDF8", "#F59E0B", "#FB7185"];
+    const particles = Array.from({ length: 68 }, (_, index) => {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.18;
+      const speed = 4.5 + Math.random() * 6.5;
+      return {
+        x: originX,
+        y: originY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: 4 + Math.random() * 4,
+        aspect: 0.55 + Math.random() * 0.45,
+        rotation: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.34,
+        color: colors[index % colors.length],
+        delay: Math.random() * 45,
+      };
+    });
+
+    const duration = 800;
+    let startTime = null;
+    let previousTime = null;
+    canvas.hidden = false;
+
+    function drawFrame(timestamp) {
+      if (startTime === null) {
+        startTime = timestamp;
+      }
+      const elapsed = timestamp - startTime;
+      const frameScale =
+        previousTime === null
+          ? 1
+          : Math.min((timestamp - previousTime) / (1000 / 60), 2.2);
+      previousTime = timestamp;
+      context.clearRect(0, 0, viewportWidth, viewportHeight);
+
+      const fade =
+        Math.min(1, elapsed / 80) *
+        Math.max(0, 1 - Math.max(0, elapsed - 260) / 540);
+      particles.forEach((particle) => {
+        if (elapsed < particle.delay) {
+          return;
+        }
+        particle.vx *= 0.986 ** frameScale;
+        particle.vy += 0.22 * frameScale;
+        particle.x += particle.vx * frameScale;
+        particle.y += particle.vy * frameScale;
+        particle.rotation += particle.spin * frameScale;
+
+        const particleHeight = particle.size * particle.aspect;
+        context.save();
+        context.globalAlpha = fade;
+        context.translate(particle.x, particle.y);
+        context.rotate(particle.rotation);
+        context.fillStyle = particle.color;
+        context.fillRect(
+          -particle.size / 2,
+          -particleHeight / 2,
+          particle.size,
+          particleHeight
+        );
+        context.restore();
+      });
+
+      if (elapsed < duration) {
+        celebrationAnimationFrame = window.requestAnimationFrame(drawFrame);
+      } else {
+        window.cancelAnimationFrame(celebrationAnimationFrame);
+        celebrationAnimationFrame = null;
+        context.clearRect(0, 0, viewportWidth, viewportHeight);
+        canvas.hidden = true;
+      }
+    }
+
+    celebrationAnimationFrame = window.requestAnimationFrame(drawFrame);
+  }
+
   async function handleDivisionAccessSubmit(event) {
     event.preventDefault();
     const divisionKey =
@@ -470,6 +574,8 @@
 
       unlockedDivisionKeys.add(divisionKey);
       saveUnlockedDivisionKeys();
+      launchCelebration(elements.divisionAccessSubmit);
+      await new Promise((resolve) => window.setTimeout(resolve, 420));
       closeDivisionAccessGate();
       if (divisionKey !== state.activeDivisionKey) {
         switchDivision(divisionKey);

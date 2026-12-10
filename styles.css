@@ -3203,7 +3203,7 @@ body.is-access-locked .app-shell {
 .access-pin-row input {
   width: 100%;
   min-width: 0;
-  min-height: 3rem;
+  min-height: 2.75rem;
   padding: 0 1rem;
   color: var(--ink);
   font-family: var(--font-number);
@@ -3223,10 +3223,35 @@ body.is-access-locked .app-shell {
 }
 
 .access-pin-row .button {
-  min-width: 6rem;
-  min-height: 3rem;
-  padding-inline: 1.25rem;
-  border-radius: 0.875rem;
+  min-width: 6.25rem;
+  height: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 1.625rem;
+  color: #fff;
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  border: 0;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.5rem 1.25rem rgb(29 78 216 / 22%);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    filter 120ms ease;
+}
+
+.access-pin-row .button:hover {
+  filter: brightness(1.04);
+  box-shadow: 0 0.625rem 1.5rem rgb(29 78 216 / 27%);
+}
+
+.access-pin-row .button:active {
+  transform: scale(0.97);
+}
+
+.access-pin-row .button:disabled {
+  cursor: wait;
+  filter: saturate(0.75);
+  opacity: 0.82;
+  transform: none;
 }
 
 .access-gate-message {
@@ -3245,6 +3270,15 @@ body.is-access-locked .app-shell {
   color: var(--muted-2);
   font-size: 0.75rem;
   line-height: 1.65;
+}
+
+.celebration-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
 }
 
 .icon-button {
