@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-10T06:13:12.311Z",
+  "updatedAt": "2026-12-10T06:13:15.752Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -51,6 +51,16 @@
     },
     "civil::MY26226::S100_筒灯_DN028/DN032::S100::民用灯具开发一组::": {
       "addedAt": "2026-12-09T09:35:25.745Z"
+    },
+    "commercial::SY26065::T16_壁灯_日本_CSL防潮灯::T16::商用室内开发三组::": {
+      "watched": true,
+      "addedAt": "2026-12-10T06:12:37.908Z",
+      "updatedAt": "2026-12-10T06:12:37.908Z"
+    },
+    "commercial::SY::T16_日本_工矿灯_Kong 工矿灯150W::T16::商用户外开发二组::76": {
+      "watched": true,
+      "addedAt": "2026-12-10T06:12:52.548Z",
+      "updatedAt": "2026-12-10T06:12:52.548Z"
     }
   }
 }
