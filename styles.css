@@ -3077,6 +3077,141 @@ button.comparison-row {
   line-height: 1.75;
 }
 
+body.is-access-locked {
+  background: #10182a;
+}
+
+body.is-access-locked .app-topnav,
+body.is-access-locked .app-shell {
+  visibility: hidden;
+}
+
+.access-gate-modal {
+  z-index: 300;
+}
+
+.access-gate-modal .modal-backdrop {
+  background:
+    radial-gradient(circle at 20% 15%, rgb(62 111 224 / 35%), transparent 34rem),
+    radial-gradient(circle at 82% 82%, rgb(14 159 141 / 24%), transparent 30rem),
+    rgb(10 18 34 / 88%);
+  backdrop-filter: blur(18px);
+}
+
+.access-gate-card {
+  width: min(30rem, 100%);
+  padding: 2rem;
+  text-align: center;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 1.5rem;
+}
+
+.access-gate-icon {
+  display: grid;
+  width: 4rem;
+  height: 4rem;
+  place-items: center;
+  margin: 0 auto 1rem;
+  color: #fff;
+  background: linear-gradient(145deg, #2c63e7, #1748c7);
+  border-radius: 1.25rem;
+  box-shadow: 0 1rem 2.25rem rgb(35 79 218 / 24%);
+}
+
+.access-gate-icon .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  stroke-width: 2;
+}
+
+.access-gate-card h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+
+.access-gate-card h2 span {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--brand);
+}
+
+.access-gate-copy {
+  max-width: 28em;
+  margin: 0.75rem auto 1.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.access-gate-form {
+  display: grid;
+  gap: 0.625rem;
+  text-align: left;
+}
+
+.access-gate-form > label {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.access-pin-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.625rem;
+}
+
+.access-pin-row input {
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0 1rem;
+  color: var(--ink);
+  font-family: var(--font-number);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.45em;
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.875rem;
+  box-shadow: inset 0 1px 2px rgb(20 32 55 / 4%);
+}
+
+.access-pin-row input::placeholder {
+  color: #a8b1bf;
+  letter-spacing: 0.25em;
+}
+
+.access-pin-row .button {
+  min-width: 6rem;
+  min-height: 3rem;
+  padding-inline: 1.25rem;
+  border-radius: 0.875rem;
+}
+
+.access-gate-message {
+  margin: 0.25rem 0 0;
+  color: var(--red);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.access-gate-message.is-error {
+  color: #b42318;
+}
+
+.access-gate-foot {
+  margin: 1.25rem 0 0;
+  color: var(--muted-2);
+  font-size: 0.75rem;
+  line-height: 1.65;
+}
+
 .icon-button {
   display: grid;
   width: 34px;

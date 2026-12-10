@@ -14,6 +14,20 @@
   const SHARED_GITHUB_BRANCH = "main";
   const SHARED_GITHUB_STATE_PATH = "shared-state.json";
   const SHARED_TOKEN_SESSION_KEY = "commercial-weekly-dashboard-shared-token";
+  const UNLOCKED_DIVISIONS_SESSION_KEY =
+    "commercial-weekly-dashboard-unlocked-divisions-v1";
+  const DIVISION_ACCESS = {
+    commercial: {
+      label: "商用照明事业部",
+      passwordHash:
+        "ed946f65d2c785d90e827c5ffd879ce3b49c68d4c88013074176a7e73bc58bcf",
+    },
+    civil: {
+      label: "民用照明事业部",
+      passwordHash:
+        "7768e375a15e957a64adf43f42e9c54666a035ab58596e198a4a497bb17d65e8",
+    },
+  };
   const EMBEDDED_GROUP = window.WEEKLY_GROUP_DATA;
   const STATUS_ORDER = [
     "项目计划中",
@@ -204,6 +218,7 @@
     initialGroupData.divisions[initialGroupData.meta.defaultDivision]
       ? initialGroupData.meta.defaultDivision
       : "commercial";
+  const unlockedDivisionKeys = loadUnlockedDivisionKeys();
 
   const state = {
     group: initialGroupData,
@@ -231,6 +246,7 @@
     explorerLevel: "",
     explorerProjectKey: "",
     pendingFile: null,
+    pendingAccessDivisionKey: "",
   };
 
   const elements = {
@@ -282,6 +298,12 @@
     sharedSyncStatusCopy: document.getElementById("shared-sync-status-copy"),
     connectSharedSync: document.getElementById("connect-shared-sync"),
     disconnectSharedSync: document.getElementById("disconnect-shared-sync"),
+    divisionAccessModal: document.getElementById("division-access-modal"),
+    divisionAccessForm: document.getElementById("division-access-form"),
+    divisionAccessName: document.getElementById("division-access-name"),
+    divisionAccessInput: document.getElementById("division-access-input"),
+    divisionAccessSubmit: document.getElementById("division-access-submit"),
+    divisionAccessMessage: document.getElementById("division-access-message"),
     workbookFile: document.getElementById("workbook-file"),
     fileDropTitle: document.getElementById("file-drop-title"),
     fileDropDetail: document.getElementById("file-drop-detail"),
@@ -300,6 +322,7 @@
 
   function init() {
     bindEvents();
+    initializeDivisionAccess();
     updateCoreMeetingNav();
     updateMeta();
     renderAll();
@@ -319,6 +342,142 @@
         refreshSharedState({ silent: true });
       }
     });
+  }
+
+  function loadUnlockedDivisionKeys() {
+    try {
+      const stored = window.sessionStorage.getItem(
+        UNLOCKED_DIVISIONS_SESSION_KEY
+      );
+      const parsed = stored ? JSON.parse(stored) : [];
+      return new Set(
+        Array.isArray(parsed)
+          ? parsed.filter(
+              (divisionKey) =>
+                typeof divisionKey === "string" &&
+                DIVISION_ACCESS[divisionKey]
+            )
+          : []
+      );
+    } catch (error) {
+      console.warn("Division access state could not be loaded.", error);
+      return new Set();
+    }
+  }
+
+  function saveUnlockedDivisionKeys() {
+    try {
+      window.sessionStorage.setItem(
+        UNLOCKED_DIVISIONS_SESSION_KEY,
+        JSON.stringify([...unlockedDivisionKeys])
+      );
+    } catch (error) {
+      console.warn("Division access state could not be saved.", error);
+    }
+  }
+
+  function isDivisionUnlocked(divisionKey) {
+    return unlockedDivisionKeys.has(divisionKey);
+  }
+
+  function initializeDivisionAccess() {
+    if (isDivisionUnlocked(state.activeDivisionKey)) {
+      setDivisionAccessLocked(false);
+      return;
+    }
+    showDivisionAccessGate(state.activeDivisionKey);
+  }
+
+  function setDivisionAccessLocked(locked) {
+    document.body.classList.toggle("is-access-locked", locked);
+    document.body.classList.toggle("modal-open", locked);
+    const navigation = document.querySelector(".app-topnav");
+    const application = document.querySelector(".app-shell");
+    if (navigation) {
+      navigation.inert = locked;
+    }
+    if (application) {
+      application.inert = locked;
+    }
+  }
+
+  function showDivisionAccessGate(divisionKey) {
+    const access = DIVISION_ACCESS[divisionKey];
+    if (!access) {
+      return;
+    }
+    state.pendingAccessDivisionKey = divisionKey;
+    elements.divisionAccessName.textContent = access.label;
+    elements.divisionAccessInput.value = "";
+    elements.divisionAccessSubmit.disabled = false;
+    elements.divisionAccessSubmit.textContent = "进入";
+    setDivisionAccessMessage("");
+    elements.divisionAccessModal.hidden = false;
+    setDivisionAccessLocked(true);
+    window.setTimeout(() => elements.divisionAccessInput.focus(), 60);
+  }
+
+  function closeDivisionAccessGate() {
+    elements.divisionAccessModal.hidden = true;
+    state.pendingAccessDivisionKey = "";
+    setDivisionAccessLocked(false);
+  }
+
+  function setDivisionAccessMessage(message, isError = false) {
+    elements.divisionAccessMessage.textContent = message;
+    elements.divisionAccessMessage.hidden = !message;
+    elements.divisionAccessMessage.classList.toggle("is-error", isError);
+  }
+
+  async function hashDivisionPassword(password) {
+    const encoded = new TextEncoder().encode(password);
+    const digest = await window.crypto.subtle.digest("SHA-256", encoded);
+    return [...new Uint8Array(digest)]
+      .map((value) => value.toString(16).padStart(2, "0"))
+      .join("");
+  }
+
+  async function handleDivisionAccessSubmit(event) {
+    event.preventDefault();
+    const divisionKey =
+      state.pendingAccessDivisionKey || state.activeDivisionKey;
+    const access = DIVISION_ACCESS[divisionKey];
+    const password = elements.divisionAccessInput.value.trim();
+    if (!access) {
+      return;
+    }
+    if (!/^\d{4}$/.test(password)) {
+      setDivisionAccessMessage("请输入四位数字密码。", true);
+      elements.divisionAccessInput.focus();
+      return;
+    }
+
+    elements.divisionAccessSubmit.disabled = true;
+    elements.divisionAccessSubmit.textContent = "验证中…";
+    setDivisionAccessMessage("");
+    try {
+      const passwordHash = await hashDivisionPassword(password);
+      if (passwordHash !== access.passwordHash) {
+        setDivisionAccessMessage("密码错误，请重新输入。", true);
+        elements.divisionAccessInput.select();
+        return;
+      }
+
+      unlockedDivisionKeys.add(divisionKey);
+      saveUnlockedDivisionKeys();
+      closeDivisionAccessGate();
+      if (divisionKey !== state.activeDivisionKey) {
+        switchDivision(divisionKey);
+      } else {
+        showToast(`已进入${access.label}。`);
+      }
+    } catch (error) {
+      console.error(error);
+      setDivisionAccessMessage("验证失败，请刷新页面后重试。", true);
+    } finally {
+      elements.divisionAccessSubmit.disabled = false;
+      elements.divisionAccessSubmit.textContent = "进入";
+    }
   }
 
   function loadInitialGroupData() {
@@ -3867,10 +4026,14 @@
   }
 
   function switchDivision(divisionKey) {
-    if (
-      divisionKey === state.activeDivisionKey ||
-      !state.group.divisions[divisionKey]
-    ) {
+    if (!state.group.divisions[divisionKey]) {
+      return;
+    }
+    if (!isDivisionUnlocked(divisionKey)) {
+      showDivisionAccessGate(divisionKey);
+      return;
+    }
+    if (divisionKey === state.activeDivisionKey) {
       return;
     }
     state.activeDivisionKey = divisionKey;
@@ -4321,6 +4484,13 @@
     elements.confirmCompletion.addEventListener(
       "click",
       confirmCurrentProjectCompletion
+    );
+    elements.divisionAccessForm.addEventListener(
+      "submit",
+      handleDivisionAccessSubmit
+    );
+    elements.divisionAccessInput.addEventListener("input", () =>
+      setDivisionAccessMessage("")
     );
     elements.undoAllCompletions.addEventListener(
       "click",

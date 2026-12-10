@@ -13,9 +13,9 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://debangww.github.io/" />
     <title>项目周报</title>
-    <link rel="stylesheet" href="styles.css?v=318fbf7" />
+    <link rel="stylesheet" href="styles.css?v=202612101430" />
   </head>
-  <body data-page="overview">
+  <body class="is-access-locked" data-page="overview">
     <svg class="svg-sprite" aria-hidden="true">
       <symbol id="icon-grid" viewBox="0 0 24 24">
         <rect x="3" y="3" width="7" height="7" rx="2"></rect>
@@ -98,6 +98,10 @@
       </symbol>
       <symbol id="icon-star" viewBox="0 0 24 24">
         <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"></path>
+      </symbol>
+      <symbol id="icon-lock" viewBox="0 0 24 24">
+        <rect x="5" y="10" width="14" height="11" rx="2"></rect>
+        <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"></path>
       </symbol>
     </svg>
 
@@ -653,10 +657,61 @@
       </div>
     </div>
 
+    <div
+      id="division-access-modal"
+      class="modal access-gate-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="division-access-title"
+      hidden
+    >
+      <div class="modal-backdrop"></div>
+      <div class="modal-card access-gate-card">
+        <div class="access-gate-icon">
+          <svg class="icon" aria-hidden="true"><use href="#icon-lock"></use></svg>
+        </div>
+        <p class="section-kicker">ACCESS VERIFICATION</p>
+        <h2 id="division-access-title">
+          进入<span id="division-access-name">商用照明事业部</span>
+        </h2>
+        <p class="access-gate-copy">
+          请输入该事业部的四位数字访问密码。
+        </p>
+        <form id="division-access-form" class="access-gate-form">
+          <label for="division-access-input">访问密码</label>
+          <div class="access-pin-row">
+            <input
+              id="division-access-input"
+              type="password"
+              inputmode="numeric"
+              autocomplete="off"
+              pattern="[0-9]{4}"
+              maxlength="4"
+              placeholder="••••"
+              aria-describedby="division-access-message"
+              required
+            />
+            <button id="division-access-submit" class="button button-primary" type="submit">
+              进入
+            </button>
+          </div>
+          <p
+            id="division-access-message"
+            class="access-gate-message"
+            aria-live="polite"
+            hidden
+          ></p>
+        </form>
+        <p class="access-gate-foot">
+          验证一次后，本浏览器标签页内切换两个事业部无需重复输入。
+        </p>
+      </div>
+    </div>
+
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <script src="vendor/xlsx.full.min.js"></script>
-    <script src="data.js?v=318fbf7"></script>
-    <script src="app.js?v=318fbf7"></script>
+    <script src="data.js?v=202612101430"></script>
+    <script src="app.js?v=202612101430"></script>
   </body>
 </html>
