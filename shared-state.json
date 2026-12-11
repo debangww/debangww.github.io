@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:13:16.576Z",
+  "updatedAt": "2026-12-11T02:13:19.902Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -2264,6 +2264,12 @@
           "1、研发货号申请 BOM组建---程福展 12/11 未完成，10号已发起试产长交期备料"
         ],
         "updatedAt": "2026-12-11T02:13:15.683Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:13:18.638Z",
+        "updatedAt": "2026-12-11T02:13:18.638Z",
         "period": "WK50"
       }
     },
