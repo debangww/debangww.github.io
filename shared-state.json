@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T01:36:28.339Z",
+  "updatedAt": "2026-12-11T01:36:30.365Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -1398,6 +1398,12 @@
           "16、备料订单1000只，需求年前国内出货，跟进大货物料状态——王可12/16"
         ],
         "updatedAt": "2026-12-11T01:36:25.684Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T01:36:29.590Z",
+        "updatedAt": "2026-12-11T01:36:29.590Z",
         "period": "WK50"
       }
     }
