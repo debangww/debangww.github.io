@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T03:07:22.807Z",
+  "updatedAt": "2026-12-11T03:07:40.055Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -4229,6 +4229,12 @@
           "16、150W设计评审与100/200W的初始设计评审在12月17号前完成——陈志萍12"
         ],
         "updatedAt": "2026-12-11T03:07:15.066Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T03:07:38.696Z",
+        "updatedAt": "2026-12-11T03:07:38.696Z",
         "period": "WK50"
       }
     }
