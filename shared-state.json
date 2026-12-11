@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:47:58.134Z",
+  "updatedAt": "2026-12-11T02:48:01.136Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -3289,6 +3289,12 @@
           "6、导线供应商反馈LT 71天，需要找采购协调——"
         ],
         "updatedAt": "2026-12-11T02:47:52.640Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:47:58.251Z",
+        "updatedAt": "2026-12-11T02:47:58.251Z",
         "period": "WK50"
       }
     }
