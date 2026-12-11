@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:50:36.294Z",
+  "updatedAt": "2026-12-11T02:50:39.069Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -3338,17 +3338,25 @@
     },
     "commercial::SY26145::E123_拉美_飞马路灯2.0::E123::商用户外开发二组::": {
       "coordination": {
-        "text": "'项目启动召开；---王可  8/24",
+        "text": "2/\n项目启动召开；---王可  8/24",
         "segments": [
           {
-            "text": "'项目启动召开；---王可  8/24",
+            "text": "2/",
+            "color": null
+          },
+          {
+            "text": "\n",
+            "color": null
+          },
+          {
+            "text": "项目启动召开；---王可  8/24",
             "color": null
           }
         ],
         "newLines": [
-          "'项目启动召开；---王可 8/24"
+          "2/"
         ],
-        "updatedAt": "2026-12-11T02:50:35.032Z",
+        "updatedAt": "2026-12-11T02:50:37.935Z",
         "period": "WK50"
       }
     }
