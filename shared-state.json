@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:55:43.391Z",
+  "updatedAt": "2026-12-11T02:56:37.915Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -3711,6 +3711,12 @@
           "24、壳体、支架样品提供客户验证——陆凌云 12月4日 已寄出，结果跟进确认，预计12/14有信息——陆凌云12/14"
         ],
         "updatedAt": "2026-12-11T02:55:36.514Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:56:36.558Z",
+        "updatedAt": "2026-12-11T02:56:36.558Z",
         "period": "WK50"
       }
     }
