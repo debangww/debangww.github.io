@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:08:19.878Z",
+  "updatedAt": "2026-12-11T02:08:30.900Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -2172,6 +2172,22 @@
         "confirmed": true,
         "confirmedAt": "2026-12-11T02:08:18.995Z",
         "updatedAt": "2026-12-11T02:08:18.995Z",
+        "period": "WK50"
+      }
+    },
+    "commercial::SY::天空灯 G2::S100::商用室内开发二组::86": {
+      "coordination": {
+        "text": "1、模具开模跟踪——孙敏",
+        "segments": [
+          {
+            "text": "1、模具开模跟踪——孙敏",
+            "color": null
+          }
+        ],
+        "newLines": [
+          "1、模具开模跟踪——孙敏"
+        ],
+        "updatedAt": "2026-12-11T02:08:30.195Z",
         "period": "WK50"
       }
     }
