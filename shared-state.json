@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:24:23.369Z",
+  "updatedAt": "2026-12-11T02:25:30.780Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -2700,6 +2700,12 @@
           "14、客户包装资料已经提供，跟进内部包装设计及包装文件回签、包装BOM入系统；——陈丽莉 12/15"
         ],
         "updatedAt": "2026-12-11T02:24:20.077Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:25:29.543Z",
+        "updatedAt": "2026-12-11T02:25:29.543Z",
         "period": "WK50"
       }
     }
