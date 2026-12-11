@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:11:41.462Z",
+  "updatedAt": "2026-12-11T02:11:44.944Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -2273,7 +2273,7 @@
         "newLines": [
           "1、驱动外购，供应商需导入，需要电路先确认测试"
         ],
-        "updatedAt": "2026-12-11T02:11:40.110Z",
+        "updatedAt": "2026-12-11T02:11:42.216Z",
         "period": "WK50"
       },
       "completion": {
