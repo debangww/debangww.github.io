@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T00:46:36.503Z",
+  "updatedAt": "2026-12-11T01:00:15.060Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -31,6 +31,14 @@
           "3、测试-施诗"
         ],
         "updatedAt": "2026-12-08T08:57:57.322Z",
+        "period": "WK50"
+      }
+    },
+    "commercial::SY26104::北美WRAP 凌镜版3CCT::G60::商用室内开发一组::": {
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T01:00:14.423Z",
+        "updatedAt": "2026-12-11T01:00:14.423Z",
         "period": "WK50"
       }
     }
