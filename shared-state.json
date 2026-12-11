@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:49:09.160Z",
+  "updatedAt": "2026-12-11T02:49:11.770Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -3327,6 +3327,12 @@
           "3、价格及供应商选择问题跟进，——王琪瑶"
         ],
         "updatedAt": "2026-12-11T02:49:05.919Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:49:10.369Z",
+        "updatedAt": "2026-12-11T02:49:10.369Z",
         "period": "WK50"
       }
     }
