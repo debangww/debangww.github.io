@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T01:31:44.668Z",
+  "updatedAt": "2026-12-11T01:32:17.703Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -1109,6 +1109,12 @@
           "11、大货材料和试制材料都需产地证确认OK安排运输越南，测算陆运费用——珠珠 12/12"
         ],
         "updatedAt": "2026-12-11T01:31:43.739Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T01:32:16.452Z",
+        "updatedAt": "2026-12-11T01:32:16.452Z",
         "period": "WK50"
       }
     }
