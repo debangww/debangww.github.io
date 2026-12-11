@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T01:46:15.517Z",
+  "updatedAt": "2026-12-11T01:46:30.279Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -1515,6 +1515,12 @@
           "1、设计评审资料需要补充完整；积分球数据——项红阳12/11"
         ],
         "updatedAt": "2026-12-11T01:46:07.661Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T01:46:29.560Z",
+        "updatedAt": "2026-12-11T01:46:29.560Z",
         "period": "WK50"
       }
     }
