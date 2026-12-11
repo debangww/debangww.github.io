@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:44:46.368Z",
+  "updatedAt": "2026-12-11T02:44:51.271Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -3223,6 +3223,12 @@
           "5、业务要求按照整灯进行降本核价（驱动降本20%），核价提报； 蔡鹏 12/4→报价预计12/14完成"
         ],
         "updatedAt": "2026-12-11T02:44:42.947Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:44:50.519Z",
+        "updatedAt": "2026-12-11T02:44:50.519Z",
         "period": "WK50"
       }
     }
