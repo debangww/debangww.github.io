@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:51:26.044Z",
+  "updatedAt": "2026-12-11T02:51:33.488Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -3395,6 +3395,12 @@
           "3、因设计问题，需要签订memo——单丹妮 12/15"
         ],
         "updatedAt": "2026-12-11T02:51:20.191Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:51:32.412Z",
+        "updatedAt": "2026-12-11T02:51:32.412Z",
         "period": "WK50"
       }
     }
