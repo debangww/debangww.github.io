@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:25:30.780Z",
+  "updatedAt": "2026-12-11T02:26:06.976Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -2706,6 +2706,14 @@
         "confirmed": true,
         "confirmedAt": "2026-12-11T02:25:29.543Z",
         "updatedAt": "2026-12-11T02:25:29.543Z",
+        "period": "WK50"
+      }
+    },
+    "commercial::SY26065::T16_壁灯_日本_CSL防潮灯::T16::商用室内开发三组::": {
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:26:05.520Z",
+        "updatedAt": "2026-12-11T02:26:05.520Z",
         "period": "WK50"
       }
     }
