@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:17:58.224Z",
+  "updatedAt": "2026-12-11T02:18:06.405Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -2442,6 +2442,12 @@
           "5、跟进样品的测试进度——楼媛超/阮凯男 12/19"
         ],
         "updatedAt": "2026-12-11T02:17:54.196Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:18:04.841Z",
+        "updatedAt": "2026-12-11T02:18:04.841Z",
         "period": "WK50"
       }
     }
