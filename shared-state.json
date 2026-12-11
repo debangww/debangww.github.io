@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:35:13.437Z",
+  "updatedAt": "2026-12-11T02:35:16.286Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -3075,6 +3075,12 @@
           "18、电路反馈驱动随机认证费用需要协调，单独确认——俞鼎12/14"
         ],
         "updatedAt": "2026-12-11T02:35:12.680Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:35:15.573Z",
+        "updatedAt": "2026-12-11T02:35:15.573Z",
         "period": "WK50"
       }
     }
