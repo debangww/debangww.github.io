@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:39:17.068Z",
+  "updatedAt": "2026-12-11T02:39:19.291Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -3129,6 +3129,12 @@
           "3、项目测试已完成，待客户包装锁定后完成项目，预计12月底完成——王琪瑶12月底"
         ],
         "updatedAt": "2026-12-11T02:39:16.186Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:39:18.545Z",
+        "updatedAt": "2026-12-11T02:39:18.545Z",
         "period": "WK50"
       }
     }
