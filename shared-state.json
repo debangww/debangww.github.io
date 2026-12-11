@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:54:27.966Z",
+  "updatedAt": "2026-12-11T02:54:43.600Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -3457,6 +3457,12 @@
           "3、防雷器料号申请及备料；——陆凌云 12/4"
         ],
         "updatedAt": "2026-12-11T02:54:26.456Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:54:42.339Z",
+        "updatedAt": "2026-12-11T02:54:42.339Z",
         "period": "WK50"
       }
     }
