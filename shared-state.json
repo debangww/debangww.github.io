@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:11:09.781Z",
+  "updatedAt": "2026-12-11T02:11:14.464Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -2274,6 +2274,12 @@
           "1、驱动外购，供应商需导入，需要先反馈进度——许静12月底"
         ],
         "updatedAt": "2026-12-11T02:11:08.111Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:11:13.145Z",
+        "updatedAt": "2026-12-11T02:11:13.145Z",
         "period": "WK50"
       }
     }
