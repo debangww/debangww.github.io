@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:27:19.943Z",
+  "updatedAt": "2026-12-11T02:27:22.985Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -2746,6 +2746,12 @@
           "1、客户需求年前完成试做，需要提前制作工装载具，通知各部门——琪瑶12/14"
         ],
         "updatedAt": "2026-12-11T02:27:18.180Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:27:20.535Z",
+        "updatedAt": "2026-12-11T02:27:20.535Z",
         "period": "WK50"
       }
     }
