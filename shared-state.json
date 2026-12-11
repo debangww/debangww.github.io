@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T01:13:00.609Z",
+  "updatedAt": "2026-12-11T01:13:03.710Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -340,6 +340,12 @@
           "18、驱动报备，BQ→ATY，确认二次订单时间——王可12/14"
         ],
         "updatedAt": "2026-12-11T01:12:56.185Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T01:12:57.818Z",
+        "updatedAt": "2026-12-11T01:12:57.818Z",
         "period": "WK50"
       }
     }
