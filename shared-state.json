@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T03:00:37.589Z",
+  "updatedAt": "2026-12-11T03:04:19.194Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -3973,6 +3973,12 @@
           "20、50W、150W、200W外壳需要V2修磨 12/14 杨涛"
         ],
         "updatedAt": "2026-12-11T03:00:35.831Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T03:04:17.386Z",
+        "updatedAt": "2026-12-11T03:04:17.386Z",
         "period": "WK50"
       }
     }
