@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T01:34:44.226Z",
+  "updatedAt": "2026-12-11T01:34:57.357Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -1252,6 +1252,12 @@
           "13、测试中心11/30完成测试，认证预计11月底，预计12/3补开设计定型评审——王可，需要后延至12/15——王可"
         ],
         "updatedAt": "2026-12-11T01:34:43.425Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T01:34:56.453Z",
+        "updatedAt": "2026-12-11T01:34:56.453Z",
         "period": "WK50"
       }
     }
