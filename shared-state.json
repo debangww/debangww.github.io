@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:14:05.414Z",
+  "updatedAt": "2026-12-11T02:14:27.966Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -2317,6 +2317,14 @@
         "confirmed": true,
         "confirmedAt": "2026-12-11T02:14:04.526Z",
         "updatedAt": "2026-12-11T02:14:04.526Z",
+        "period": "WK50"
+      }
+    },
+    "commercial::SY26137::C74_H2_CSP防火筒灯换IC::C74::商用室内开发三组::": {
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:14:27.279Z",
+        "updatedAt": "2026-12-11T02:14:27.279Z",
         "period": "WK50"
       }
     }
