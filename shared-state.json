@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T01:29:53.280Z",
+  "updatedAt": "2026-12-11T01:29:57.857Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -1007,6 +1007,12 @@
           "9、深嵌框角码尺寸外扩修模 12月4日——毛四雄 完成"
         ],
         "updatedAt": "2026-12-11T01:29:51.974Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T01:29:57.118Z",
+        "updatedAt": "2026-12-11T01:29:57.118Z",
         "period": "WK50"
       }
     }
