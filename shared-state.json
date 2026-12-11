@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T01:54:51.394Z",
+  "updatedAt": "2026-12-11T01:54:58.909Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -1608,6 +1608,12 @@
           "5、覆膜盐雾标准确认；甘禹 11/20——需葛工确认；更改内部管控文件——12/8甘禹→12/30前"
         ],
         "updatedAt": "2026-12-11T01:54:48.944Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T01:54:58.233Z",
+        "updatedAt": "2026-12-11T01:54:58.233Z",
         "period": "WK50"
       }
     }
