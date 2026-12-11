@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T01:45:14.812Z",
+  "updatedAt": "2026-12-11T01:45:19.136Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -1493,6 +1493,12 @@
           "8、大货物料白总特批12/9采计买出，按最晚27/1/3协调大货物料交期——王可12/15"
         ],
         "updatedAt": "2026-12-11T01:45:13.970Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T01:45:18.431Z",
+        "updatedAt": "2026-12-11T01:45:18.431Z",
         "period": "WK50"
       }
     }
