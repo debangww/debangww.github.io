@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:17:00.762Z",
+  "updatedAt": "2026-12-11T02:17:04.077Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -2388,6 +2388,12 @@
           "2、12/3号收到客户信息设备精度问题接受但发光问题，需要内部评估，目前和客户在讨论公差——毛工12/16"
         ],
         "updatedAt": "2026-12-11T02:16:55.587Z",
+        "period": "WK50"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:16:58.794Z",
+        "updatedAt": "2026-12-11T02:16:58.794Z",
         "period": "WK50"
       }
     }
