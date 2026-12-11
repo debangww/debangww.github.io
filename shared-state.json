@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T02:43:25.883Z",
+  "updatedAt": "2026-12-11T02:43:47.331Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -3167,6 +3167,14 @@
         "confirmed": true,
         "confirmedAt": "2026-12-11T02:43:24.811Z",
         "updatedAt": "2026-12-11T02:43:24.811Z",
+        "period": "WK50"
+      }
+    },
+    "commercial::SY::秘鲁L152飞马路灯2.0::L152::商用户外开发二组::91": {
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-11T02:43:46.075Z",
+        "updatedAt": "2026-12-11T02:43:46.075Z",
         "period": "WK50"
       }
     }
