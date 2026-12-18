@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T00:28:44.052Z",
+  "updatedAt": "2026-12-18T00:28:51.788Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -36,17 +36,17 @@
     },
     "commercial::SY26104::北美WRAP 凌镜版3CCT::G60::商用室内开发一组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:00:14.436Z",
-        "updatedAt": "2026-12-11T01:00:14.436Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26133::C75 Pro Wrap  散件出墨西哥::C75::商用室内开发一组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:00:39.129Z",
-        "updatedAt": "2026-12-11T01:00:39.129Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -138,9 +138,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:07:13.997Z",
-        "updatedAt": "2026-12-11T01:07:13.997Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -177,17 +177,17 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:09:29.127Z",
-        "updatedAt": "2026-12-11T01:09:29.127Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY::D01_北美平台Warp::D01::商用室内开发一组::85": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:09:44.771Z",
-        "updatedAt": "2026-12-11T01:09:44.771Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -352,9 +352,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:20:30.403Z",
-        "updatedAt": "2026-12-11T01:20:30.403Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -422,9 +422,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:13:54.397Z",
-        "updatedAt": "2026-12-11T01:13:54.397Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -540,9 +540,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:16:14.455Z",
-        "updatedAt": "2026-12-11T01:16:14.455Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -619,9 +619,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:19:57.613Z",
-        "updatedAt": "2026-12-11T01:19:57.613Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -907,17 +907,17 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:24:51.885Z",
-        "updatedAt": "2026-12-11T01:24:51.885Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26118::L10 Troffer外协驱动（乐图）::L10::商用室内开发一组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:26:00.131Z",
-        "updatedAt": "2026-12-11T01:26:00.131Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -1010,9 +1010,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:29:57.118Z",
-        "updatedAt": "2026-12-11T01:29:57.118Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -1112,9 +1112,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:32:16.452Z",
-        "updatedAt": "2026-12-11T01:32:16.452Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -1255,9 +1255,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:34:56.453Z",
-        "updatedAt": "2026-12-11T01:34:56.453Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -1401,17 +1401,17 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:36:29.590Z",
-        "updatedAt": "2026-12-11T01:36:29.590Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26131::A68_北美测发DLC6.0::A68::商用室内开发一组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:40:27.404Z",
-        "updatedAt": "2026-12-11T01:40:27.404Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -1496,9 +1496,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:45:18.431Z",
-        "updatedAt": "2026-12-11T01:45:18.431Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -1518,9 +1518,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:46:29.560Z",
-        "updatedAt": "2026-12-11T01:46:29.560Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -1548,9 +1548,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:50:52.232Z",
-        "updatedAt": "2026-12-11T01:50:52.232Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -1611,17 +1611,17 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:54:58.233Z",
-        "updatedAt": "2026-12-11T01:54:58.233Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26197::S122_模组面板项目::S122::商用室内开发二组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:56:45.281Z",
-        "updatedAt": "2026-12-11T01:56:45.281Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -1661,9 +1661,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:57:29.342Z",
-        "updatedAt": "2026-12-11T01:57:29.342Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -1763,25 +1763,25 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:58:54.751Z",
-        "updatedAt": "2026-12-11T01:58:54.751Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26124::S100_侧发面板灯换光源_P0035092::S100::商用室内开发二组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:59:10.269Z",
-        "updatedAt": "2026-12-11T01:59:10.269Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY::C76_橱柜灯换电源::C76::商用室内开发二组::56": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T01:59:48.287Z",
-        "updatedAt": "2026-12-11T01:59:48.287Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -1819,9 +1819,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:01:43.178Z",
-        "updatedAt": "2026-12-11T02:01:43.178Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -1985,17 +1985,17 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:04:02.423Z",
-        "updatedAt": "2026-12-11T02:04:02.423Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26120::W22 柔光平板灯 2*2 40W::W22::商用室内开发二组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:04:54.866Z",
-        "updatedAt": "2026-12-11T02:04:54.866Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -2161,17 +2161,17 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:08:08.633Z",
-        "updatedAt": "2026-12-11T02:08:08.633Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26159::T50_DOB直下式项目（40W/30W/25W)高P::T50::商用室内开发二组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:08:18.995Z",
-        "updatedAt": "2026-12-11T02:08:18.995Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -2191,9 +2191,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:08:44.953Z",
-        "updatedAt": "2026-12-11T02:08:44.953Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -2267,9 +2267,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:13:18.638Z",
-        "updatedAt": "2026-12-11T02:13:18.638Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -2298,33 +2298,33 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:12:16.487Z",
-        "updatedAt": "2026-12-11T02:12:16.487Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26080::D001_X821::D001::商用室内开发三组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:13:48.081Z",
-        "updatedAt": "2026-12-11T02:13:48.081Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26105::J23_防火筒灯（降本）::J23::商用室内开发三组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:14:04.526Z",
-        "updatedAt": "2026-12-11T02:14:04.526Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26137::C74_H2_CSP防火筒灯换IC::C74::商用室内开发三组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:14:27.279Z",
-        "updatedAt": "2026-12-11T02:14:27.279Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -2352,9 +2352,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:15:03.670Z",
-        "updatedAt": "2026-12-11T02:15:03.670Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -2391,9 +2391,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:16:58.794Z",
-        "updatedAt": "2026-12-11T02:16:58.794Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -2445,9 +2445,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:18:35.343Z",
-        "updatedAt": "2026-12-11T02:18:35.343Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -2483,33 +2483,33 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:20:53.633Z",
-        "updatedAt": "2026-12-11T02:20:53.633Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26113::O02_T5支架灯_转移::O02::商用室内开发三组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:21:57.234Z",
-        "updatedAt": "2026-12-11T02:21:57.234Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26157::S13_三防灯::S13::商用室内开发三组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:22:15.389Z",
-        "updatedAt": "2026-12-11T02:22:15.389Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26144::O02_沙特三防灯::O02::商用室内开发三组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:22:56.113Z",
-        "updatedAt": "2026-12-11T02:22:56.113Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -2577,9 +2577,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:24:09.420Z",
-        "updatedAt": "2026-12-11T02:24:09.420Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -2703,33 +2703,33 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:25:29.543Z",
-        "updatedAt": "2026-12-11T02:25:29.543Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26065::T16_壁灯_日本_CSL防潮灯::T16::商用室内开发三组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:26:05.520Z",
-        "updatedAt": "2026-12-11T02:26:05.520Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26069::P11_美光色GX53 DOB 4.4W::P11::商用室内开发三组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:26:26.664Z",
-        "updatedAt": "2026-12-11T02:26:26.664Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26204::P11_光源_日本_光源变更(天电→首尔)::P11::商用室内开发三组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:26:35.807Z",
-        "updatedAt": "2026-12-11T02:26:35.807Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -2749,25 +2749,25 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:27:20.535Z",
-        "updatedAt": "2026-12-11T02:27:20.535Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26059::R33_壁灯_橄榄壁灯::R33::商用户外开发三组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:30:23.597Z",
-        "updatedAt": "2026-12-11T02:30:23.597Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26126::S13_半截壁灯::S13::商用户外开发三组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:31:00.177Z",
-        "updatedAt": "2026-12-11T02:31:00.177Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -2920,9 +2920,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:33:58.912Z",
-        "updatedAt": "2026-12-11T02:33:58.912Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -3078,25 +3078,25 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:35:15.573Z",
-        "updatedAt": "2026-12-11T02:35:15.573Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26154::E12_路灯_泰国_太阳能路灯::E12::商用户外开发三组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:36:19.494Z",
-        "updatedAt": "2026-12-11T02:36:19.494Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26130::F16_太阳能投光灯项目::F16::商用户外开发三组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:36:43.075Z",
-        "updatedAt": "2026-12-11T02:36:43.075Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -3132,49 +3132,49 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:39:18.545Z",
-        "updatedAt": "2026-12-11T02:39:18.545Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26168::S13_路灯_澳洲_飞马1.0 L型（90/102/130w)::S13::商用户外开发二组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:40:39.163Z",
-        "updatedAt": "2026-12-11T02:40:39.163Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26170::S13_散件_澳洲_5401透镜复刻::S13::商用户外开发二组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:41:47.257Z",
-        "updatedAt": "2026-12-11T02:41:47.257Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26188::S13澳洲路灯Roadled::S13::商用户外开发二组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:42:50.540Z",
-        "updatedAt": "2026-12-11T02:42:50.540Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY::P11_路灯_印尼_飞马路灯::P11::商用户外开发二组::80": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:43:24.811Z",
-        "updatedAt": "2026-12-11T02:43:24.811Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY::秘鲁L152飞马路灯2.0::L152::商用户外开发二组::91": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:43:46.075Z",
-        "updatedAt": "2026-12-11T02:43:46.075Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -3226,9 +3226,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:44:50.519Z",
-        "updatedAt": "2026-12-11T02:44:50.519Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -3292,9 +3292,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:47:58.251Z",
-        "updatedAt": "2026-12-11T02:47:58.251Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -3330,9 +3330,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:50:08.493Z",
-        "updatedAt": "2026-12-11T02:50:08.493Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -3360,9 +3360,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:50:58.338Z",
-        "updatedAt": "2026-12-11T02:50:58.338Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -3398,25 +3398,25 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:51:32.412Z",
-        "updatedAt": "2026-12-11T02:51:32.412Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26128::O02_韩国G5投光灯::O02::商用户外开发一组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:52:26.678Z",
-        "updatedAt": "2026-12-11T02:52:26.678Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26189::L10_ESXF投光灯::L10::商用户外开发一组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:52:46.721Z",
-        "updatedAt": "2026-12-11T02:52:46.721Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -3460,9 +3460,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:54:42.339Z",
-        "updatedAt": "2026-12-11T02:54:42.339Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -3714,9 +3714,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:56:36.558Z",
-        "updatedAt": "2026-12-11T02:56:36.558Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -3784,9 +3784,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T02:57:57.859Z",
-        "updatedAt": "2026-12-11T02:57:57.859Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -3976,9 +3976,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T03:04:17.386Z",
-        "updatedAt": "2026-12-11T03:04:17.386Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -4070,9 +4070,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T03:05:05.334Z",
-        "updatedAt": "2026-12-11T03:05:05.334Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -4232,9 +4232,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T03:07:38.696Z",
-        "updatedAt": "2026-12-11T03:07:38.696Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -4358,17 +4358,17 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T03:09:02.757Z",
-        "updatedAt": "2026-12-11T03:09:02.757Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26182::C74_工矿灯_欧洲_双配光应急版::C74::商用户外开发一组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T03:09:34.459Z",
-        "updatedAt": "2026-12-11T03:09:34.459Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -4540,9 +4540,9 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T03:13:28.808Z",
-        "updatedAt": "2026-12-11T03:13:28.808Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
@@ -4602,25 +4602,25 @@
         "period": "WK50"
       },
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T03:15:43.211Z",
-        "updatedAt": "2026-12-11T03:15:43.211Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26196::K22_电子调角投光灯（150W改140W功率）::K22::商用户外开发一组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T03:17:05.942Z",
-        "updatedAt": "2026-12-11T03:17:05.942Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     },
     "commercial::SY26194::J22_工矿灯_欧洲_高山流水ON/OFF 迭代::J22::商用户外开发一组::": {
       "completion": {
-        "confirmed": true,
-        "confirmedAt": "2026-12-11T03:17:16.999Z",
-        "updatedAt": "2026-12-11T03:17:16.999Z",
+        "confirmed": false,
+        "confirmedAt": "",
+        "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
       }
     }
