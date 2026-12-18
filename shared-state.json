@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T02:13:01.999Z",
+  "updatedAt": "2026-12-18T02:13:40.031Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -5182,10 +5182,10 @@
     },
     "commercial::SY26194::J22_工矿灯_欧洲_高山流水ON/OFF 迭代::J22::商用户外开发一组::": {
       "completion": {
-        "confirmed": false,
-        "confirmedAt": "",
-        "updatedAt": "2026-12-18T00:28:50.815Z",
-        "period": "WK50"
+        "confirmed": true,
+        "confirmedAt": "2026-12-18T02:13:38.906Z",
+        "updatedAt": "2026-12-18T02:13:38.906Z",
+        "period": "WK51"
       }
     },
     "commercial::SY26213::K22_5CCT面板灯项目::K22::商用室内开发一组::": {
