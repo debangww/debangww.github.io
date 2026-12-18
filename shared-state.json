@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T02:19:25.804Z",
+  "updatedAt": "2026-12-18T02:19:28.240Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -4955,10 +4955,10 @@
     },
     "commercial::SY26182::C74_工矿灯_欧洲_双配光应急版::C74::商用户外开发一组::": {
       "completion": {
-        "confirmed": false,
-        "confirmedAt": "",
-        "updatedAt": "2026-12-18T00:28:50.815Z",
-        "period": "WK50"
+        "confirmed": true,
+        "confirmedAt": "2026-12-18T02:19:27.021Z",
+        "updatedAt": "2026-12-18T02:19:27.021Z",
+        "period": "WK51"
       },
       "coordination": {
         "text": "4、MOQ：300PCS需要与商务沟通；---王琪瑶 12/18\n3、认证样品寄送  11/27后延未完成→张祎东 12/4 →12/11\n2、电源未备料，MOQ需要500，需要采购协调 王琪瑶 11/27\n1、进度迟缓，业务端信息不明确；催促业务端尽快完成确认；王琪瑶11/20",
