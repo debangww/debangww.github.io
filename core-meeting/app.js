@@ -20,9 +20,7 @@
     "remark",
   ];
   const DAY_MS = 24 * 60 * 60 * 1000;
-  const projects = DATA.projects
-    .filter((project) => String(project.status || "").trim() !== "完成")
-    .map((project) => ({
+  const normalizedProjects = DATA.projects.map((project) => ({
       ...project,
       name: String(project.name || "").trim(),
       group: String(project.group || "").trim(),
@@ -33,6 +31,10 @@
       nudd: String(project.nudd || "").trim(),
       tasks: Array.isArray(project.tasks) ? project.tasks : [],
     }));
+  let projects = normalizedProjects.filter(
+    (project) => !isCompletedProjectStatus(project.status),
+  );
+  let weeklyCompletionFingerprint = "";
 
   const state = {
     department: "all",
@@ -58,6 +60,113 @@
   const SHARED_GITHUB_BRANCH = "main";
   const SHARED_GITHUB_PATH = "core-meeting/shared-state.json";
   const SHARED_TOKEN_SESSION_KEY = "commercial-weekly-dashboard-shared-token";
+
+  function isCompletedProjectStatus(status) {
+    return ["完成", "正常完成", "已完成"].includes(
+      String(status || "").trim(),
+    );
+  }
+
+  function projectNumberKeys(value) {
+    const raw = String(value || "")
+      .trim()
+      .toUpperCase()
+      .replace(/\s+/g, "");
+    const keys = new Set();
+    if (!raw || raw === "待编号") return keys;
+    keys.add(raw);
+    keys.add(raw.replace(/_\d+$/, ""));
+    raw.split("/").forEach((part) => {
+      if (!part) return;
+      keys.add(part);
+      keys.add(part.replace(/_\d+$/, ""));
+    });
+    return keys;
+  }
+
+  function projectNameKey(value) {
+    return String(value || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[\s_\-—·,，。()（）]+/g, "");
+  }
+
+  function projectCompletionKeys(project) {
+    return {
+      numbers: new Set([
+        ...projectNumberKeys(project.projectNo),
+        ...projectNumberKeys(project.id),
+      ]),
+      name: projectNameKey(project.name),
+    };
+  }
+
+  function updateProjectCount() {
+    const count = document.querySelector("#project-count");
+    if (count) count.textContent = `${projects.length} 个核心项目`;
+  }
+
+  function parseWeeklyGroupData(source) {
+    const marker = "window.WEEKLY_GROUP_DATA = ";
+    const start = source.indexOf(marker);
+    const end = source.lastIndexOf(";");
+    if (start < 0 || end <= start) {
+      throw new Error("周报数据格式无法识别");
+    }
+    return JSON.parse(source.slice(start + marker.length, end));
+  }
+
+  async function refreshWeeklyProjectStatuses() {
+    if (!/^https?:$/.test(window.location.protocol)) return;
+    try {
+      const response = await fetch(`../data.js?refresh=${Date.now()}`, {
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+      const group = parseWeeklyGroupData(await response.text());
+      const completedNumbers = new Set();
+      const completedNames = new Set();
+      Object.values(group?.divisions || {}).forEach((division) => {
+        (division?.projects || []).forEach((project) => {
+          if (!isCompletedProjectStatus(project.status)) return;
+          projectNumberKeys(project.id).forEach((key) =>
+            completedNumbers.add(key),
+          );
+          projectNumberKeys(project.projectNo).forEach((key) =>
+            completedNumbers.add(key),
+          );
+          const nameKey = projectNameKey(project.name);
+          if (nameKey) completedNames.add(nameKey);
+        });
+      });
+      const fingerprint = JSON.stringify([
+        ...[...completedNumbers].sort(),
+        ...[...completedNames].sort(),
+      ]);
+      if (fingerprint === weeklyCompletionFingerprint) return;
+      weeklyCompletionFingerprint = fingerprint;
+      projects = normalizedProjects.filter((project) => {
+        if (isCompletedProjectStatus(project.status)) return false;
+        const keys = projectCompletionKeys(project);
+        if ([...keys.numbers].some((key) => completedNumbers.has(key))) {
+          return false;
+        }
+        return !keys.name || !completedNames.has(keys.name);
+      });
+      updateProjectCount();
+      const project = currentProject();
+      if (project) {
+        renderProjectPage(project, true);
+      } else if (/^#\/project\//.test(window.location.hash)) {
+        window.history.replaceState(null, "", "#/");
+        renderProjectsPage();
+      } else {
+        renderProjectsPage();
+      }
+    } catch {
+      // Keep the embedded project statuses when the weekly data is unavailable.
+    }
+  }
 
   function loadExternalScript(source) {
     if (!scriptLoads.has(source)) {
@@ -2988,10 +3097,17 @@
   });
 
   window.addEventListener("hashchange", route);
-  document.querySelector("#project-count").textContent = `${projects.length} 个核心项目`;
+  window.addEventListener("focus", refreshWeeklyProjectStatuses);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      refreshWeeklyProjectStatuses();
+    }
+  });
+  updateProjectCount();
   async function boot() {
     setPersistenceStatus("正在连接共享数据…", "saving");
     route();
+    refreshWeeklyProjectStatuses();
     try {
       await initializeSharedStore();
       const project = currentProject();
@@ -2999,6 +3115,7 @@
       else renderProjectsPage();
       if (/^https?:$/.test(window.location.protocol)) {
         window.setInterval(refreshSharedStore, 15000);
+        window.setInterval(refreshWeeklyProjectStatuses, 5 * 60 * 1000);
       }
     } catch {
       setPersistenceStatus("本机浏览模式", "local");

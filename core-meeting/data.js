@@ -386,7 +386,7 @@ window.CORE_PROJECT_DATA = {
       "dueEstimated": false,
       "scheduleNote": "",
       "category": "",
-      "status": "在研",
+      "status": "完成",
       "nudd": "LED、透镜光学面——暗室测试\n铝基板、IC、驱动板——温升测试\n外壳——温升测试/IK测试\n透镜——防水测试",
       "tasks": [
         {
@@ -1335,7 +1335,7 @@ window.CORE_PROJECT_DATA = {
       "dueEstimated": false,
       "scheduleNote": "",
       "category": "",
-      "status": "在研",
+      "status": "完成",
       "nudd": "1、外形变化\n2、部分机种光源9V改18V\n3、CCT小板由导线连接改为直接焊盘焊接",
       "tasks": [
         {
