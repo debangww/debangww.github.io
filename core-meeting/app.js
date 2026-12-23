@@ -6,6 +6,19 @@
   const drawerRoot = document.querySelector("#drawer-root");
   const toastElement = document.querySelector("#toast");
   const STORAGE_KEY = "illumination-core-project-timeline-v10";
+  const PENDING_STORAGE_KEY =
+    "illumination-core-project-timeline-pending-v1";
+  const RED_TRACKED_FIELDS = [
+    "sequence",
+    "proposedDate",
+    "name",
+    "department",
+    "owner",
+    "requiredDate",
+    "status",
+    "improvement",
+    "remark",
+  ];
   const DAY_MS = 24 * 60 * 60 * 1000;
   const projects = DATA.projects
     .filter((project) => String(project.status || "").trim() !== "完成")
@@ -35,6 +48,8 @@
   let sharedTaskStore = null;
   let sharedVersion = 0;
   let sharedSaveTimer = null;
+  let sharedQueuedChanges = {};
+  let pendingTaskStore = loadPendingTaskStore();
   let sharedSaveInFlight = false;
   let sharedMode = "offline";
   let githubSha = "";
@@ -90,6 +105,60 @@
     } catch {
       return "";
     }
+  }
+
+  function loadPendingTaskStore() {
+    try {
+      const raw = localStorage.getItem(PENDING_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function persistPendingTaskStore() {
+    try {
+      if (Object.keys(pendingTaskStore).length) {
+        localStorage.setItem(
+          PENDING_STORAGE_KEY,
+          JSON.stringify(pendingTaskStore),
+        );
+      } else {
+        localStorage.removeItem(PENDING_STORAGE_KEY);
+      }
+    } catch {
+      // Keep the in-memory copy when browser storage is unavailable.
+    }
+  }
+
+  function recordPendingProject(projectId, tasks) {
+    if (!projectId || !Array.isArray(tasks)) return;
+    pendingTaskStore[projectId] = JSON.parse(JSON.stringify(tasks));
+    persistPendingTaskStore();
+  }
+
+  function clearUploadedPendingProjects(uploadedChanges) {
+    let changed = false;
+    Object.entries(uploadedChanges || {}).forEach(([projectId, uploadedTasks]) => {
+      const pendingTasks = pendingTaskStore[projectId];
+      if (
+        pendingTasks &&
+        JSON.stringify(pendingTasks) === JSON.stringify(uploadedTasks)
+      ) {
+        delete pendingTaskStore[projectId];
+        changed = true;
+      }
+    });
+    if (changed) persistPendingTaskStore();
+  }
+
+  function mergePendingProjectsIntoStore(store) {
+    const merged = { ...(store || {}) };
+    Object.entries(loadPendingTaskStore()).forEach(([projectId, tasks]) => {
+      if (Array.isArray(tasks)) merged[projectId] = tasks;
+    });
+    return merged;
   }
 
   function encodeBase64Utf8(value) {
@@ -149,17 +218,26 @@
     if (window.location.hostname.endsWith("github.io")) {
       try {
         const payload = await readGithubSharedState();
-        sharedTaskStore = payload.store || {};
+        const remoteStore = payload.store || {};
+        pendingTaskStore = loadPendingTaskStore();
+        sharedTaskStore = mergePendingProjectsIntoStore(remoteStore);
         sharedVersion = Number(payload.version || 0);
         sharedMode = sharedToken() ? "github" : "github-read";
-        setPersistenceStatus(
-          sharedToken() ? "在线协同保存" : "公开浏览",
-          sharedToken() ? "online" : "local",
-        );
         updateShareButton();
+        if (sharedMode === "github" && Object.keys(pendingTaskStore).length) {
+          queuePendingSharedChanges();
+          await flushSharedSave();
+        } else if (Object.keys(pendingTaskStore).length) {
+          setPersistenceStatus("本机修改待连接同步", "local");
+        } else {
+          setPersistenceStatus(
+            sharedMode === "github" ? "在线协同保存" : "公开浏览",
+            sharedMode === "github" ? "online" : "local",
+          );
+        }
         return;
       } catch {
-        sharedTaskStore = null;
+        sharedTaskStore = mergePendingProjectsIntoStore({});
         sharedMode = "offline";
         setPersistenceStatus("离线模式", "offline");
         return;
@@ -179,9 +257,11 @@
     }
   }
 
-  async function saveGithubSharedStore(store) {
+  async function saveGithubSharedStore(changes) {
     const token = sharedToken();
     if (!token) throw new Error("需要共享编辑权限");
+    const changedProjects = { ...(changes || {}) };
+    if (!Object.keys(changedProjects).length) return;
     const contentsUrl = `https://api.github.com/repos/${SHARED_GITHUB_REPO}/contents/${SHARED_GITHUB_PATH}?ref=${SHARED_GITHUB_BRANCH}&t=${Date.now()}`;
     const currentResponse = await fetch(contentsUrl, {
       headers: githubHeaders(token),
@@ -194,7 +274,7 @@
       ...current,
       version: Number(current.version || 0) + 1,
       updatedAt: new Date().toISOString(),
-      store: { ...(current.store || {}), ...store },
+      store: { ...(current.store || {}), ...changedProjects },
     };
     const updateResponse = await fetch(
       `https://api.github.com/repos/${SHARED_GITHUB_REPO}/contents/${SHARED_GITHUB_PATH}`,
@@ -213,34 +293,72 @@
     const updated = await updateResponse.json();
     githubSha = updated.content?.sha || currentPayload.sha;
     sharedVersion = next.version;
+    clearUploadedPendingProjects(changedProjects);
+    pendingTaskStore = loadPendingTaskStore();
+    sharedTaskStore = {
+      ...(next.store || {}),
+      ...pendingTaskStore,
+    };
   }
 
-  function scheduleSharedSave(store) {
+  function scheduleSharedSave(store, projectId = "") {
     if (!sharedTaskStore) return;
+    const changes =
+      projectId && Array.isArray(store[projectId])
+        ? { [projectId]: store[projectId] }
+        : { ...store };
+    sharedQueuedChanges = { ...sharedQueuedChanges, ...changes };
     clearTimeout(sharedSaveTimer);
     setPersistenceStatus("正在保存…", "saving");
-    sharedSaveTimer = setTimeout(async () => {
-      sharedSaveInFlight = true;
-      try {
-        if (sharedMode === "github") {
-          await saveGithubSharedStore(store);
-        } else {
-          const response = await fetch(SHARED_API, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ store }),
-          });
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          const payload = await response.json();
-          sharedVersion = Number(payload.version || sharedVersion);
-        }
-        setPersistenceStatus("已同步", "online");
-      } catch {
-        setPersistenceStatus("保存失败", "offline");
-      } finally {
-        sharedSaveInFlight = false;
+    sharedSaveTimer = setTimeout(flushSharedSave, 160);
+  }
+
+  function queuePendingSharedChanges() {
+    pendingTaskStore = loadPendingTaskStore();
+    if (!Object.keys(pendingTaskStore).length) return;
+    sharedQueuedChanges = {
+      ...sharedQueuedChanges,
+      ...pendingTaskStore,
+    };
+    clearTimeout(sharedSaveTimer);
+    setPersistenceStatus("正在同步本机修改…", "saving");
+    sharedSaveTimer = setTimeout(flushSharedSave, 0);
+  }
+
+  async function flushSharedSave() {
+    if (sharedSaveInFlight) return;
+    const changes = { ...sharedQueuedChanges };
+    if (!Object.keys(changes).length) return;
+    sharedQueuedChanges = {};
+    sharedSaveInFlight = true;
+    try {
+      if (sharedMode === "github") {
+        await saveGithubSharedStore(changes);
+      } else {
+        const response = await fetch(SHARED_API, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ store: sharedTaskStore }),
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+        sharedVersion = Number(payload.version || sharedVersion);
       }
-    }, 120);
+      setPersistenceStatus("已同步", "online");
+    } catch {
+      Object.entries(changes).forEach(([projectId, tasks]) => {
+        if (!sharedQueuedChanges[projectId]) {
+          sharedQueuedChanges[projectId] = tasks;
+        }
+      });
+      setPersistenceStatus("保存失败 · 等待自动重试", "offline");
+    } finally {
+      sharedSaveInFlight = false;
+      if (Object.keys(sharedQueuedChanges).length) {
+        clearTimeout(sharedSaveTimer);
+        sharedSaveTimer = setTimeout(flushSharedSave, 4000);
+      }
+    }
   }
 
   const icons = {
@@ -473,7 +591,7 @@
     }
   }
 
-  function writeTaskStore(store) {
+  function writeTaskStore(store, options = {}) {
     memoryTaskStore = store;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
@@ -483,10 +601,17 @@
     if (sharedTaskStore) {
       sharedTaskStore = store;
       if (sharedMode === "github-read") {
-        setPersistenceStatus("浏览模式 · 仅本机保存", "local");
-      } else {
-        scheduleSharedSave(store);
+        if (options.persistShared) {
+          setPersistenceStatus("本机已保存 · 等待连接同步", "local");
+        }
+      } else if (options.persistShared !== false) {
+        scheduleSharedSave(store, options.projectId || "");
       }
+    } else if (
+      options.persistShared &&
+      ["offline", "github-read"].includes(sharedMode)
+    ) {
+      setPersistenceStatus("本机已保存 · 等待云端同步", "local");
     }
     return true;
   }
@@ -552,7 +677,7 @@
       store[project.id] = project.tasks.map((task, index) =>
         normalizeTask(task, index, project),
       );
-      writeTaskStore(store);
+      writeTaskStore(store, { persistShared: false });
     }
     return store[project.id].map((task, index) =>
       normalizeTask(task, index, project)
@@ -562,7 +687,13 @@
   function saveTasks(project, tasks) {
     const store = readTaskStore();
     store[project.id] = tasks;
-    return writeTaskStore(store);
+    if (["github", "github-read", "offline"].includes(sharedMode)) {
+      recordPendingProject(project.id, tasks);
+    }
+    return writeTaskStore(store, {
+      projectId: project.id,
+      persistShared: true,
+    });
   }
 
   function departmentLabel(department) {
@@ -615,6 +746,28 @@
           `<span class="${part.red ? "is-red" : ""}">${escapeHTML(part.text)}</span>`,
       )
       .join("");
+  }
+
+  function markChangedTaskFields(
+    updatedTask,
+    previousTask,
+    fields = RED_TRACKED_FIELDS,
+  ) {
+    const redFields = new Set(previousTask?.redFields || []);
+    const richText = { ...(updatedTask.richText || {}) };
+    fields.forEach((field) => {
+      const previousValue = String(previousTask?.[field] ?? "").trim();
+      const updatedValue = String(updatedTask?.[field] ?? "").trim();
+      if (!previousTask || previousValue !== updatedValue) {
+        redFields.add(field);
+        delete richText[field];
+      }
+    });
+    return {
+      ...updatedTask,
+      redFields: [...redFields],
+      richText,
+    };
   }
 
   function filteredProjects() {
@@ -1206,7 +1359,9 @@
     }
 
     const editor = document.querySelector(".task-inline-editor");
-    editor?.querySelector('[data-field="name"]')?.focus();
+    editor
+      ?.querySelector('[data-field="name"]')
+      ?.focus({ preventScroll: true });
   }
 
   function inlineEditorValue(editor, field) {
@@ -1250,22 +1405,27 @@
     if (taskId) {
       const index = tasks.findIndex((task) => task.id === taskId);
       if (index < 0) return;
-      tasks[index] = {
-        ...tasks[index],
-        name,
-        owner,
-        department: inlineEditorValue(editor, "department"),
-        sequence: inlineEditorValue(editor, "sequence"),
-        proposedDate: localISODate(proposedDate),
-        requiredDate: normalizedRequiredDate ? localISODate(normalizedRequiredDate) : "",
-        startWeek,
-        endWeek,
-        status,
-        color: statusColor(status),
-        improvement,
-        remark,
-        detail: [improvement, remark].filter(Boolean).join("\n"),
-      };
+      tasks[index] = markChangedTaskFields(
+        {
+          ...tasks[index],
+          name,
+          owner,
+          department: inlineEditorValue(editor, "department"),
+          sequence: inlineEditorValue(editor, "sequence"),
+          proposedDate: localISODate(proposedDate),
+          requiredDate: normalizedRequiredDate
+            ? localISODate(normalizedRequiredDate)
+            : "",
+          startWeek,
+          endWeek,
+          status,
+          color: statusColor(status),
+          improvement,
+          remark,
+          detail: [improvement, remark].filter(Boolean).join("\n"),
+        },
+        tasks[index],
+      );
     } else {
       tasks.push({
         id: `task-${Date.now()}-${Math.random().toString(16).slice(2)}`,
@@ -1285,11 +1445,15 @@
         nudd: project.nudd,
         sourceSheet: "网页新增",
         endBasis: "手动编辑",
+        redFields: [...RED_TRACKED_FIELDS],
+        richText: {},
       });
     }
     saveTasks(project, tasks);
     renderProjectPage(project, true);
-    showToast(taskId ? "任务已更新" : "任务已新增");
+    showToast(
+      withLocalSaveNotice(taskId ? "任务已更新" : "任务已新增"),
+    );
   }
 
   const IMPORT_FIELD_HEADERS = {
@@ -2251,8 +2415,22 @@
 
   async function refreshSharedStore() {
     if (
+      !sharedTaskStore &&
+      /^https?:$/.test(window.location.protocol) &&
+      !sharedSaveInFlight &&
+      !document.querySelector(".task-inline-editor") &&
+      !document.querySelector(".drawer-backdrop")
+    ) {
+      await initializeSharedStore();
+      const project = currentProject();
+      if (project) renderProjectPage(project, true);
+      else renderProjectsPage();
+      return;
+    }
+    if (
       !sharedTaskStore ||
       sharedSaveInFlight ||
+      Object.keys(sharedQueuedChanges).length ||
       document.querySelector(".task-inline-editor") ||
       document.querySelector(".drawer-backdrop")
     ) {
@@ -2268,10 +2446,24 @@
         payload = await response.json();
       }
       const nextVersion = Number(payload.version || 0);
-      if (nextVersion <= sharedVersion) return;
-      sharedTaskStore = payload.store || {};
+      const isGithubMode =
+        sharedMode === "github" || sharedMode === "github-read";
+      pendingTaskStore = loadPendingTaskStore();
+      const hasPendingChanges = Object.keys(pendingTaskStore).length > 0;
+      if (nextVersion <= sharedVersion && !hasPendingChanges) return;
+      sharedTaskStore = isGithubMode
+        ? mergePendingProjectsIntoStore(payload.store || {})
+        : payload.store || {};
       sharedVersion = nextVersion;
-      setPersistenceStatus("已同步最新数据", "online");
+      if (sharedMode === "github" && hasPendingChanges) {
+        queuePendingSharedChanges();
+        await flushSharedSave();
+      } else {
+        setPersistenceStatus(
+          hasPendingChanges ? "本机修改待连接同步" : "已同步最新数据",
+          hasPendingChanges ? "local" : "online",
+        );
+      }
       const project = currentProject();
       if (project) {
         renderProjectPage(project, true);
@@ -2290,6 +2482,12 @@
     toastTimer = setTimeout(() => {
       toastElement.classList.remove("is-visible");
     }, 2400);
+  }
+
+  function withLocalSaveNotice(message) {
+    return ["github-read", "offline"].includes(sharedMode)
+      ? `${message}，已保存到本机，连接共享后自动同步`
+      : message;
   }
 
   function defaultEditorTask(project) {
@@ -2506,18 +2704,22 @@
       if (isEditing) {
         const index = latestTasks.findIndex((item) => item.id === task.id);
         if (index >= 0) {
-          latestTasks[index] = {
-            ...latestTasks[index],
-            name: nameInput.value.trim(),
-            owner: ownerInput.value.trim(),
-            startWeek,
-            endWeek,
-            status: taskStatusInput.value,
-            color: statusColor(taskStatusInput.value),
-          };
+          latestTasks[index] = markChangedTaskFields(
+            {
+              ...latestTasks[index],
+              name: nameInput.value.trim(),
+              owner: ownerInput.value.trim(),
+              startWeek,
+              endWeek,
+              status: taskStatusInput.value,
+              color: statusColor(taskStatusInput.value),
+            },
+            latestTasks[index],
+            ["name", "owner", "status"],
+          );
         }
         saveTasks(project, latestTasks);
-        showToast("任务已更新");
+        showToast(withLocalSaveNotice("任务已更新"));
       } else {
         const newTask = {
           id: `task-${Date.now()}-${Math.random().toString(16).slice(2)}`,
@@ -2529,10 +2731,12 @@
           color: statusColor(taskStatusInput.value),
           detail: "",
           nudd: project.nudd,
+          redFields: [...RED_TRACKED_FIELDS],
+          richText: {},
         };
         latestTasks.push(newTask);
         saveTasks(project, latestTasks);
-        showToast("任务已新增");
+        showToast(withLocalSaveNotice("任务已新增"));
       }
       closeDrawer(true);
       renderProjectPage(project, true);
@@ -2615,7 +2819,7 @@
     });
   }
 
-  app.addEventListener("click", (event) => {
+  document.addEventListener("click", (event) => {
     if (event.target.closest("#connect-shared")) {
       const token = window.prompt("请输入管理员提供的 GitHub 共享编辑秘钥：");
       if (!token) return;
@@ -2793,7 +2997,9 @@
       const project = currentProject();
       if (project) renderProjectPage(project, true);
       else renderProjectsPage();
-      if (sharedTaskStore) window.setInterval(refreshSharedStore, 15000);
+      if (/^https?:$/.test(window.location.protocol)) {
+        window.setInterval(refreshSharedStore, 15000);
+      }
     } catch {
       setPersistenceStatus("本机浏览模式", "local");
     }
