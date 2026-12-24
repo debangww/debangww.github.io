@@ -1762,9 +1762,9 @@ button.comparison-row {
 }
 
 .status-pill[data-status="项目暂停"] {
-  --status-bg: var(--slate-soft);
-  --status-text: #536176;
-  --status-dot: var(--slate);
+  --status-bg: var(--red-soft);
+  --status-text: #b4232f;
+  --status-dot: var(--red);
 }
 
 .status-pill[data-status="正常完成"] {
@@ -7150,4 +7150,88 @@ body.is-project-detail .dossier-sticky-head {
   box-shadow: inset 2px 0 0 var(--red);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+}
+
+.wps-strike-text {
+  text-decoration-line: line-through;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 0.09em;
+}
+
+.project-detail-row.is-paused {
+  background: #fff5f5;
+  border-color: rgb(216 47 71 / 28%);
+  box-shadow: inset 3px 0 0 var(--red);
+}
+
+.project-detail-row.is-paused .project-detail-identity strong {
+  color: #b4232f;
+}
+
+.project-overview-card.is-paused {
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 92%), rgb(255 232 235 / 92%)),
+    #fff5f5;
+  border-color: rgb(216 47 71 / 42%);
+  box-shadow:
+    inset 0 0 0 1px rgb(216 47 71 / 8%),
+    0 10px 26px rgb(180 35 47 / 12%);
+}
+
+.project-overview-card.is-paused::before {
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--red);
+}
+
+.project-overview-card.is-paused .project-overview-code,
+.project-overview-card.is-paused .project-npi-name,
+.project-overview-card.is-paused .project-overview-name {
+  color: #ae2030;
+}
+
+.project-overview-card.is-paused .project-overview-name {
+  font-weight: 600;
+}
+
+.project-overview-card.is-paused .project-overview-tags > span {
+  color: #9c2635;
+  background: rgb(255 235 238 / 88%);
+  border-color: rgb(216 47 71 / 16%);
+}
+
+.project-overview-card.is-paused .project-overview-arrow {
+  color: #fff;
+  background: var(--red);
+}
+
+.dossier-hero.is-paused {
+  background:
+    radial-gradient(circle at 92% 8%, rgb(255 255 255 / 18%), transparent 22rem),
+    linear-gradient(135deg, #b52332, #781724);
+  border: 1px solid rgb(255 255 255 / 12%);
+  box-shadow: 0 18px 42px rgb(151 24 39 / 28%);
+}
+
+.dossier-hero.is-paused::after {
+  border-color: rgb(255 255 255 / 7%);
+}
+
+.dossier-hero.is-paused .dossier-code,
+.dossier-hero.is-paused .dossier-hero-meta,
+.dossier-hero.is-paused .dossier-subline {
+  color: rgb(255 236 239 / 86%);
+}
+
+.dossier-hero.is-paused .status-pill {
+  color: #fff;
+  background: rgb(255 255 255 / 16%);
+  border-color: rgb(255 255 255 / 22%);
+}
+
+.dossier-hero.is-paused .dossier-action {
+  color: #fff;
+  background: rgb(255 255 255 / 12%);
+  border-color: rgb(255 255 255 / 18%);
 }

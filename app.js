@@ -4,7 +4,7 @@
   const STORAGE_KEY = "commercial-weekly-dashboard-data-v1";
   const LEGACY_GROUP_STORAGE_KEY = "commercial-weekly-dashboard-group-v2";
   const GROUP_STORAGE_KEY = "commercial-weekly-dashboard-group-v3";
-  const IMPORT_PARSER_VERSION = 2;
+  const IMPORT_PARSER_VERSION = 3;
   const EDITS_STORAGE_KEY = "commercial-weekly-dashboard-edits-v1";
   const NEW_CONTENT_STORAGE_KEY = "commercial-weekly-dashboard-new-content-v1";
   const WATCH_STORAGE_KEY = "commercial-weekly-dashboard-watchlist-v1";
@@ -129,10 +129,10 @@
       dot: "var(--amber)",
     },
     项目暂停: {
-      color: "var(--slate)",
-      bg: "var(--slate-soft)",
-      text: "#536176",
-      dot: "var(--slate)",
+      color: "var(--red)",
+      bg: "var(--red-soft)",
+      text: "#b4232f",
+      dot: "var(--red)",
     },
     正常完成: {
       color: "var(--completed)",
@@ -612,10 +612,16 @@
       const stored = window.localStorage.getItem(GROUP_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
+        const usesCurrentParser =
+          parsed?.meta?.importParserVersion === IMPORT_PARSER_VERSION;
+        if (!usesCurrentParser) {
+          staleLegacyImportNoticePending = true;
+        }
         const storedPeriod = groupPeriodNumber(parsed);
         const embeddedPeriod = groupPeriodNumber(EMBEDDED_GROUP);
         if (
           isValidGroup(parsed) &&
+          usesCurrentParser &&
           (storedPeriod > embeddedPeriod ||
             (storedPeriod === embeddedPeriod &&
               groupRevision(parsed) >= groupRevision(EMBEDDED_GROUP)))
@@ -2027,9 +2033,12 @@
             const level = rawValue(project, FIELD_ALIASES.level) || "—";
             const selected = project.key === state.explorerProjectKey;
             const completed = isCompletionConfirmed(project);
+            const paused = project.status === "项目暂停";
             return `
               <button
-                class="project-detail-row ${selected ? "is-selected" : ""}"
+                class="project-detail-row ${selected ? "is-selected" : ""} ${
+                  paused ? "is-paused" : ""
+                }"
                 type="button"
                 data-explorer-project="${escapeAttr(project.key)}"
               >
@@ -2358,10 +2367,11 @@
     const npiName = rawValue(project, FIELD_ALIASES.specialist) || "未标注";
     const watched = isWatched(project);
     const completionConfirmed = isCompletionConfirmed(project);
+    const paused = project.status === "项目暂停";
     return `
       <button class="project-overview-card ${watched ? "is-watched" : ""} ${
         completionConfirmed ? "is-completion-confirmed" : ""
-      }" type="button" data-open-project="${escapeAttr(
+      } ${paused ? "is-paused" : ""}" type="button" data-open-project="${escapeAttr(
         project.key
       )}" data-project-return="${escapeAttr(options.returnPage || "archives")}" style="--project-status-accent:${
         statusMeta(project.status).color
@@ -2638,7 +2648,9 @@
             state.archiveSupervisor || "全部项目主管"
           )}</span>
         </div>
-        <article class="dossier-hero">
+        <article class="dossier-hero ${
+          project.status === "项目暂停" ? "is-paused" : ""
+        }">
         <div class="dossier-topline">
           <span class="dossier-hero-meta">
             <span class="dossier-code">${escapeHTML(displayProjectId(project))}</span>
@@ -3250,7 +3262,7 @@
     const rawLines = [[]];
     const currentLine = () => rawLines[rawLines.length - 1];
 
-    const appendText = (text, color) => {
+    const appendText = (text, color, strike) => {
       String(text || "")
         .replaceAll("\u00a0", " ")
         .split(/\r?\n/)
@@ -3259,7 +3271,7 @@
             rawLines.push([]);
           }
           if (part) {
-            currentLine().push({ text: part, color });
+            currentLine().push({ text: part, color, strike });
           }
         });
     };
@@ -3270,7 +3282,14 @@
         if (parent?.closest(".new-badge")) {
           return;
         }
-        appendText(node.nodeValue, computedColorAsHex(parent));
+        const decoration = parent
+          ? window.getComputedStyle(parent).textDecorationLine
+          : "";
+        const strike = Boolean(
+          parent?.closest?.(".wps-strike-text") ||
+            decoration.includes("line-through")
+        );
+        appendText(node.nodeValue, computedColorAsHex(parent), strike);
         return;
       }
       if (node.nodeType !== Node.ELEMENT_NODE) {
@@ -3312,7 +3331,7 @@
     const segments = [];
     lines.forEach((lineSegments, index) => {
       if (index > 0) {
-        segments.push({ text: "\n", color: null });
+        segments.push({ text: "\n", color: null, strike: false });
       }
       segments.push(...lineSegments);
     });
@@ -3681,7 +3700,7 @@
     if (Array.isArray(storedSegments) && storedSegments.length) {
       return storedSegments;
     }
-    return [{ text: valueToText(text), color: null }];
+    return [{ text: valueToText(text), color: null, strike: false }];
   }
 
   function splitSourceSegments(segments) {
@@ -3694,12 +3713,13 @@
       const color = /^#[0-9a-f]{6}$/i.test(segment?.color || "")
         ? segment.color
         : null;
+      const strike = Boolean(segment?.strike);
       text.split(/\r?\n/).forEach((part, index) => {
         if (index > 0) {
           lines.push([]);
         }
         if (part) {
-          lines[lines.length - 1].push({ text: part, color });
+          lines[lines.length - 1].push({ text: part, color, strike });
         }
       });
     });
@@ -3718,11 +3738,19 @@
           text = text.slice(0, Math.max(remaining - 1, 0)) + "…";
         }
         remaining -= text.length;
-        return segment.color
-          ? `<span class="wps-red-text" style="color:${segment.color}">${escapeHTML(
-              text
-            )}</span>`
-          : escapeHTML(text);
+        const classes = [];
+        if (segment.color) {
+          classes.push("wps-red-text");
+        }
+        if (segment.strike) {
+          classes.push("wps-strike-text");
+        }
+        const escaped = escapeHTML(text);
+        if (!classes.length) {
+          return escaped;
+        }
+        const style = segment.color ? ` style="color:${segment.color}"` : "";
+        return `<span class="${classes.join(" ")}"${style}>${escaped}</span>`;
       })
       .join("");
   }
@@ -5172,7 +5200,7 @@
       );
       const runs = [...documentNode.getElementsByTagName("r")];
       const segments = [];
-      let hasRed = false;
+      let hasStyle = false;
       runs.forEach((run) => {
         const text = [...run.getElementsByTagName("t")]
           .map((node) => node.textContent || "")
@@ -5183,13 +5211,20 @@
         const rgb = run.getElementsByTagName("color")[0]?.getAttribute("rgb") || "";
         const color = /^[0-9a-f]{8}$/i.test(rgb) ? `#${rgb.slice(-6).toLowerCase()}` : "";
         const segmentIsRed = isRedColor(color);
-        hasRed = hasRed || segmentIsRed;
+        const strikeElement = run.getElementsByTagName("strike")[0];
+        const strikeValue = strikeElement?.getAttribute("val");
+        const strike = Boolean(
+          strikeElement &&
+            !["0", "false"].includes(String(strikeValue || "").toLowerCase())
+        );
+        hasStyle = hasStyle || segmentIsRed || strike;
         segments.push({
           text,
           color: segmentIsRed ? color : null,
+          strike,
         });
       });
-      return hasRed ? segments : null;
+      return hasStyle ? segments : null;
     } catch (error) {
       console.warn("Rich text formatting could not be parsed.", error);
       return null;
