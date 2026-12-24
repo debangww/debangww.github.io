@@ -2,7 +2,9 @@
   "use strict";
 
   const STORAGE_KEY = "commercial-weekly-dashboard-data-v1";
-  const GROUP_STORAGE_KEY = "commercial-weekly-dashboard-group-v2";
+  const LEGACY_GROUP_STORAGE_KEY = "commercial-weekly-dashboard-group-v2";
+  const GROUP_STORAGE_KEY = "commercial-weekly-dashboard-group-v3";
+  const IMPORT_PARSER_VERSION = 2;
   const EDITS_STORAGE_KEY = "commercial-weekly-dashboard-edits-v1";
   const NEW_CONTENT_STORAGE_KEY = "commercial-weekly-dashboard-new-content-v1";
   const WATCH_STORAGE_KEY = "commercial-weekly-dashboard-watchlist-v1";
@@ -212,6 +214,7 @@
   const EDITABLE_SECTIONS = new Set(["coordination"]);
   const MAINTAINED_DIVISION_KEYS = new Set(["commercial", "civil"]);
 
+  let staleLegacyImportNoticePending = false;
   const initialGroupData = loadInitialGroupData();
   const initialDivisionKey =
     initialGroupData.meta.defaultDivision &&
@@ -427,6 +430,16 @@
     elements.divisionAccessModal.hidden = true;
     state.pendingAccessDivisionKey = "";
     setDivisionAccessLocked(false);
+    if (staleLegacyImportNoticePending) {
+      staleLegacyImportNoticePending = false;
+      window.setTimeout(
+        () =>
+          showToast(
+            "数据读取规则已更新，请重新导入最新 WPS 表格以刷新当前数据。"
+          ),
+        250
+      );
+    }
   }
 
   function setDivisionAccessMessage(message, isError = false) {
@@ -593,6 +606,9 @@
 
   function loadInitialGroupData() {
     try {
+      if (window.localStorage.getItem(LEGACY_GROUP_STORAGE_KEY)) {
+        staleLegacyImportNoticePending = true;
+      }
       const stored = window.localStorage.getItem(GROUP_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
@@ -4921,6 +4937,7 @@
           GROUP_STORAGE_KEY,
           JSON.stringify(state.group)
         );
+        window.localStorage.removeItem(LEGACY_GROUP_STORAGE_KEY);
       } catch (error) {
         console.warn("Imported data could not be persisted.", error);
       }
@@ -4995,7 +5012,6 @@
     });
 
     const mainSheetName = chooseSheetName(workbook, ["在研项目清单", "项目清单"]);
-    const summarySheetName = chooseSheetName(workbook, ["汇总"]);
     const mainRows = workbook.Sheets[mainSheetName]
       ? window.XLSX.utils.sheet_to_json(workbook.Sheets[mainSheetName], {
           header: 1,
@@ -5004,21 +5020,11 @@
           blankrows: false,
         })
       : [];
-    const summaryRows = summarySheetName
-      ? window.XLSX.utils.sheet_to_json(workbook.Sheets[summarySheetName], {
-          header: 1,
-          defval: "",
-          raw: false,
-          blankrows: false,
-        })
-      : [];
-
     const mainHeaderIndex = findHeaderRow(mainRows, ["项目名称", "NPI管理序号"]);
     if (mainHeaderIndex < 0) {
       throw new Error("未找到“在研项目清单”，或表头中缺少“项目名称”。");
     }
 
-    const summaryHeaderIndex = findHeaderRow(summaryRows, ["NPI管理序号", "项目状态"]);
     const mainHeader = mainRows[mainHeaderIndex];
     const topRow = mainRows[0] || [];
     const headers = mainHeader.map((value) => valueToText(value));
@@ -5035,26 +5041,6 @@
         columnSections[column] = currentSection;
       }
     });
-
-    const summaryRecords = [];
-    if (summaryHeaderIndex >= 0) {
-      const summaryHeaders = summaryRows[summaryHeaderIndex].map((value) => valueToText(value));
-      for (let rowIndex = summaryHeaderIndex + 1; rowIndex < summaryRows.length; rowIndex += 1) {
-        const row = summaryRows[rowIndex];
-        const record = {};
-        summaryHeaders.forEach((header, column) => {
-          const value = valueToText(row?.[column]);
-          if (header && value) {
-            record[header] = value;
-          }
-        });
-        if (Object.keys(record).length) {
-          summaryRecords.push(record);
-        }
-        fieldSections["项目状态"] = "项目状态";
-      }
-    }
-    const unmatchedSummaryIndexes = new Set(summaryRecords.map((_, index) => index));
 
     const projects = [];
     for (let rowIndex = mainHeaderIndex + 1; rowIndex < mainRows.length; rowIndex += 1) {
@@ -5091,26 +5077,7 @@
           ? "项目计划待更新"
           : "未填写项目名称");
 
-      let summary = {};
-      let bestScore = -100;
-      let bestIndex = -1;
-      unmatchedSummaryIndexes.forEach((summaryIndex) => {
-        const score = summaryMatchScore(record, summaryRecords[summaryIndex]);
-        if (score > bestScore) {
-          bestScore = score;
-          bestIndex = summaryIndex;
-        }
-      });
-      if (bestIndex >= 0 && bestScore > 0) {
-        summary = summaryRecords[bestIndex];
-        unmatchedSummaryIndexes.delete(bestIndex);
-      }
       const merged = { ...record };
-      Object.entries(summary).forEach(([label, value]) => {
-        if (value && fieldSections[label] !== "风险管理") {
-          merged[label] = value;
-        }
-      });
       const production = normalizeProduction(merged["生产处"]);
       const developer = normalizeDeveloperName(
         merged["开发处"],
@@ -5175,6 +5142,7 @@
         wpsUrl:
           state.data?.meta?.wpsUrl || "https://www.kdocs.cn/l/cgLUXCKOLbMM",
         sheetName: mainSheetName,
+        importParserVersion: IMPORT_PARSER_VERSION,
         generatedAt: now.toISOString(),
       },
       fieldSections,
@@ -5244,34 +5212,6 @@
       const normalized = (row || []).map(normalizeLabel);
       return normalizedRequired.every((header) => normalized.includes(header));
     });
-  }
-
-  function summaryMatchScore(mainRecord, summaryRecord) {
-    const weights = {
-      项目名称: [20, 20],
-      NPI管理序号: [10, 10],
-      飞讯号: [7, 6],
-      客户代码: [6, 5],
-      项目品类: [4, 4],
-      项目主管: [4, 3],
-      开发处: [4, 3],
-    };
-    let score = 0;
-    let positiveMatches = 0;
-    Object.entries(weights).forEach(([label, [equalScore, differentPenalty]]) => {
-      const mainValue = normalizeLabel(mainRecord[label]);
-      const summaryValue = normalizeLabel(summaryRecord[label]);
-      if (!mainValue || !summaryValue) {
-        return;
-      }
-      if (mainValue === summaryValue) {
-        score += equalScore;
-        positiveMatches += 1;
-      } else {
-        score -= differentPenalty;
-      }
-    });
-    return positiveMatches ? score : -100;
   }
 
   function findRawByNormalized(record, normalizedKey) {
