@@ -352,15 +352,14 @@
         UNLOCKED_DIVISIONS_SESSION_KEY
       );
       const parsed = stored ? JSON.parse(stored) : [];
-      return new Set(
-        Array.isArray(parsed)
-          ? parsed.filter(
-              (divisionKey) =>
-                typeof divisionKey === "string" &&
-                DIVISION_ACCESS[divisionKey]
-            )
-          : []
-      );
+      const validKeys = Array.isArray(parsed)
+        ? parsed.filter(
+            (divisionKey) =>
+              typeof divisionKey === "string" &&
+              DIVISION_ACCESS[divisionKey]
+          )
+        : [];
+      return new Set(validKeys.length ? [validKeys[validKeys.length - 1]] : []);
     } catch (error) {
       console.warn("Division access state could not be loaded.", error);
       return new Set();
@@ -572,6 +571,7 @@
         return;
       }
 
+      unlockedDivisionKeys.clear();
       unlockedDivisionKeys.add(divisionKey);
       saveUnlockedDivisionKeys();
       launchCelebration(elements.divisionAccessSubmit);
