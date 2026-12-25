@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T01:03:38.644Z",
+  "updatedAt": "2026-12-25T01:04:59.863Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -48,6 +48,71 @@
         "confirmedAt": "",
         "updatedAt": "2026-12-18T00:28:50.815Z",
         "period": "WK50"
+      },
+      "coordination": {
+        "text": "6、项目已完成\n5、中板掉问题11/5号晚上上网与客户确认，初步确认增加8000成本，商务与客户确认本周回复确认结论---孙敏\n4、6.8寸元器件与底盘干涉---楼晓阳\n3、包装测试中板掉落（方案增加无痕胶）---楼晓阳10/23待100pcs到客户那边确认11/20\n2、内部试制9/14号---孙敏\n1、待商务与客户确认包装标签信息---商务",
+        "segments": [
+          {
+            "text": "6、项目已完成",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "\n",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "5、中板掉问题11/5号晚上上网与客户确认，初步确认增加8000成本，商务与客户确认本周回复确认结论---孙敏",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "\n",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "4、6.8寸元器件与底盘干涉---楼晓阳",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "\n",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "3、包装测试中板掉落（方案增加无痕胶）---楼晓阳10/23待100pcs到客户那边确认11/20",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "\n",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "2、内部试制9/14号---孙敏",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "\n",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "1、待商务与客户确认包装标签信息---商务",
+            "color": null,
+            "strike": false
+          }
+        ],
+        "newLines": [
+          "6、项目已完成"
+        ],
+        "updatedAt": "2026-12-25T01:04:58.343Z",
+        "period": "WK52"
       }
     },
     "commercial::SY26185::D01客户应急Warp::D01::商用室内开发一组::": {
