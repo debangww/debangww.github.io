@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T01:49:13.539Z",
+  "updatedAt": "2026-12-25T01:49:32.056Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -2303,9 +2303,9 @@
       },
       "completion": {
         "confirmed": true,
-        "confirmedAt": "2026-12-18T01:27:53.957Z",
-        "updatedAt": "2026-12-18T01:27:53.957Z",
-        "period": "WK51"
+        "confirmedAt": "2026-12-25T01:49:29.949Z",
+        "updatedAt": "2026-12-25T01:49:29.949Z",
+        "period": "WK52"
       }
     },
     "commercial::SY26120::W22 柔光平板灯 2*2 40W::W22::商用室内开发二组::": {
