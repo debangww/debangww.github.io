@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T02:23:08.863Z",
+  "updatedAt": "2026-12-25T02:23:28.026Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -5650,58 +5650,117 @@
     },
     "commercial::SY26178::S100  DOB工矿灯::S100::商用户外开发一组::": {
       "coordination": {
-        "text": "6、150W  200W 昨天试磨NG 今天重新确认试磨---吴焕南\n5、PCB交期采购出11/25号供应商回复12/21号，项目需求12/9号交期协调中---孙敏\n4、客户要求12/16号来公司跟线，但内部设计评审+外壳材料承认流程，存在风险，需要内部一致意见---ALL\n3、外壳12/7号供应商试磨研发去供应商跟线---吴焕南\n2、客户10/12号开案项目计划目前无法达成客户要求的1/30号出货周期——孙敏 10/19 完成\n 1、客户10/12号开案但是内部价格要求下降10% 实际目前只能下降8% 研发未明确结论——赵权完成",
+        "text": "11、试制外壳模具信息整理  必然修磨---吴焕南  12/19\n10、客户市场部样品寄出---孙敏 12/18\n9、认证样品寄出---吴焕南12/18\n8、研发贴片各3pcs样品测试光学---华琛 \n7、客户上海样品寄出确认外观---孙敏 12/18\n6、150W  200W 昨天试磨NG 今天重新确认试磨---吴焕南\n5、PCB交期采购出11/25号供应商回复12/21号，项目需求12/9号交期协调中---孙敏\n4、客户要求12/16号来公司跟线，但内部设计评审+外壳材料承认流程，存在风险，需要内部一致意见---ALL\n3、外壳12/7号供应商试磨研发去供应商跟线---吴焕南\n2、客户10/12号开案项目计划目前无法达成客户要求的1/30号出货周期——孙敏 10/19 完成\n 1、客户10/12号开案但是内部价格要求下降10% 实际目前只能下降8% 研发未明确结论——赵权完成",
         "segments": [
           {
-            "text": "6、150W  200W 昨天试磨NG 今天重新确认试磨---吴焕南",
-            "color": "#ff0000"
+            "text": "11、试制外壳模具信息整理  必然修磨---吴焕南  12/19",
+            "color": "#ff0000",
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "10、客户市场部样品寄出---孙敏 12/18",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "\n",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "9、认证样品寄出---吴焕南12/18",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "\n",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "8、研发贴片各3pcs样品测试光学---华琛 ",
+            "color": "#ff0000",
+            "strike": false
+          },
+          {
+            "text": "\n",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "7、客户上海样品寄出确认外观---孙敏 12/18",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "\n",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "6、150W  200W 昨天试磨NG 今天重新确认试磨---吴焕南",
+            "color": null,
+            "strike": false
+          },
+          {
+            "text": "\n",
+            "color": null,
+            "strike": false
           },
           {
             "text": "5、PCB交期采购出11/25号供应商回复12/21号，项目需求12/9号交期协调中---孙敏",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "4、客户要求12/16号来公司跟线，但内部设计评审+外壳材料承认流程，存在风险，需要内部一致意见---ALL",
-            "color": "#ff0000"
+            "color": null,
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "3、外壳12/7号供应商试磨研发去供应商跟线---吴焕南",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "2、客户10/12号开案项目计划目前无法达成客户要求的1/30号出货周期——孙敏 10/19 完成",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": " 1、客户10/12号开案但是内部价格要求下降10% 实际目前只能下降8% 研发未明确结论——赵权完成",
-            "color": null
+            "color": null,
+            "strike": false
           }
         ],
-        "newLines": [
-          "4、客户要求12/16号来公司跟线，但内部设计评审+外壳材料承认流程，存在风险，需要内部一致意见---ALL"
-        ],
-        "updatedAt": "2026-12-11T03:14:23.959Z",
-        "period": "WK50"
+        "newLines": [],
+        "updatedAt": "2026-12-25T02:23:26.691Z",
+        "period": "WK52"
       },
       "completion": {
         "confirmed": true,
