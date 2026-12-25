@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T01:27:23.752Z",
+  "updatedAt": "2026-12-25T01:27:27.506Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -2861,10 +2861,10 @@
     },
     "commercial::SY26159::T50_DOB直下式项目（40W/30W/25W)高P::T50::商用室内开发二组::": {
       "completion": {
-        "confirmed": false,
-        "confirmedAt": "",
-        "updatedAt": "2026-12-18T00:28:50.815Z",
-        "period": "WK50"
+        "confirmed": true,
+        "confirmedAt": "2026-12-25T01:27:25.317Z",
+        "updatedAt": "2026-12-25T01:27:25.317Z",
+        "period": "WK52"
       }
     },
     "commercial::SY::天空灯 G2::S100::商用室内开发二组::86": {
