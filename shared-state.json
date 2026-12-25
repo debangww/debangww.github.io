@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T02:02:12.045Z",
+  "updatedAt": "2026-12-25T02:02:27.865Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -3516,10 +3516,10 @@
     },
     "commercial::SY26204::P11_光源_日本_光源变更(天电→首尔)::P11::商用室内开发三组::": {
       "completion": {
-        "confirmed": false,
-        "confirmedAt": "",
-        "updatedAt": "2026-12-18T00:28:50.815Z",
-        "period": "WK50"
+        "confirmed": true,
+        "confirmedAt": "2026-12-25T02:02:26.316Z",
+        "updatedAt": "2026-12-25T02:02:26.316Z",
+        "period": "WK52"
       }
     },
     "commercial::SY26212::P11_吸顶灯_小型CL展開_片面化（2拼）::P11::商用室内开发三组::": {
