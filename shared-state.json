@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T01:50:07.395Z",
+  "updatedAt": "2026-12-25T01:50:14.397Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -5618,9 +5618,9 @@
     "commercial::SY26172::L16_侧发光降本项目（外购驱动，100光效）::L16::商用室内开发二组::": {
       "completion": {
         "confirmed": true,
-        "confirmedAt": "2026-12-18T01:17:22.312Z",
-        "updatedAt": "2026-12-18T01:17:22.312Z",
-        "period": "WK51"
+        "confirmedAt": "2026-12-25T01:50:12.613Z",
+        "updatedAt": "2026-12-25T01:50:12.613Z",
+        "period": "WK52"
       }
     },
     "commercial::SY::S100天空灯G1.5::S100::商用室内开发二组::93": {
