@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T02:07:25.145Z",
+  "updatedAt": "2026-12-25T02:12:06.910Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -5669,9 +5669,9 @@
     "commercial::SY26143::S100 智能筒灯 P0051088::S100::照明+产品开发一组::": {
       "completion": {
         "confirmed": true,
-        "confirmedAt": "2026-12-18T02:10:05.603Z",
-        "updatedAt": "2026-12-18T02:10:05.603Z",
-        "period": "WK51"
+        "confirmedAt": "2026-12-25T02:12:05.535Z",
+        "updatedAt": "2026-12-25T02:12:05.535Z",
+        "period": "WK52"
       }
     },
     "commercial::SY26127_3::S100_G4投光灯  常规版::S100::商用户外开发一组::": {
