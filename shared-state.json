@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T02:03:06.946Z",
+  "updatedAt": "2026-12-25T02:07:25.145Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -5661,9 +5661,9 @@
     "commercial::SY26116::G72_12寸圆形吸顶灯G2::G72::照明+产品开发一组::": {
       "completion": {
         "confirmed": true,
-        "confirmedAt": "2026-12-18T02:09:00.154Z",
-        "updatedAt": "2026-12-18T02:09:00.154Z",
-        "period": "WK51"
+        "confirmedAt": "2026-12-25T02:07:23.089Z",
+        "updatedAt": "2026-12-25T02:07:23.089Z",
+        "period": "WK52"
       }
     },
     "commercial::SY26143::S100 智能筒灯 P0051088::S100::照明+产品开发一组::": {
