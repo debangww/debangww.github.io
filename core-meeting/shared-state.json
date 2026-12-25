@@ -1,6 +1,6 @@
 {
-  "version": 6,
-  "updatedAt": "2026-12-25T00:39:42.744Z",
+  "version": 7,
+  "updatedAt": "2026-12-25T00:39:54.721Z",
   "store": {
     "outdoor-01": [
       {
@@ -13,8 +13,8 @@
         "requiredDate": "2026-05-14",
         "startWeek": "46154-W01",
         "endWeek": "2026-W20",
-        "status": "Custom",
-        "color": "#5b8dee",
+        "status": "Closed",
+        "color": "#39b994",
         "improvement": "对于能执行和不能执行的课题与客户书面达成一致",
         "remark": "材料的纳入式样书22号前提供--美丹",
         "acceptance": "",
@@ -24,7 +24,9 @@
         "sourceRow": 14,
         "sourceProject": "P11_路灯",
         "endBasis": "导入表格",
-        "redFields": [],
+        "redFields": [
+          "status"
+        ],
         "richText": {}
       },
       {
@@ -35,7 +37,7 @@
         "sequence": "8",
         "proposedDate": "46154-01-01",
         "requiredDate": "2026-05-13",
-        "startWeek": "46154-W01",
+        "startWeek": "2025-W25",
         "endWeek": "2026-W20",
         "status": "Custom",
         "color": "#5b8dee",
@@ -59,7 +61,7 @@
         "sequence": "5",
         "proposedDate": "46189-01-01",
         "requiredDate": "",
-        "startWeek": "46189-W25",
+        "startWeek": "2025-W25",
         "endWeek": "2026-W34",
         "status": "Closed",
         "color": "#39b994",
@@ -83,7 +85,7 @@
         "sequence": "6",
         "proposedDate": "46189-01-01",
         "requiredDate": "",
-        "startWeek": "46189-W23",
+        "startWeek": "2025-W25",
         "endWeek": "2026-W27",
         "status": "Closed",
         "color": "#39b994",
@@ -107,8 +109,8 @@
         "sequence": "7",
         "proposedDate": "46191-01-01",
         "requiredDate": "46192-01-01",
-        "startWeek": "46191-W25",
-        "endWeek": "46191-W52",
+        "startWeek": "2025-W25",
+        "endWeek": "2025-W25",
         "status": "Closed",
         "color": "#39b994",
         "improvement": "6/30:  2、首单交付订单信息确认\n          * 按客户端计划推进，7月底~8月初实施K1，8月完成AQ1；WK26客户新增了部分测试需求；测试周期还未确认，K1时间需要评估后确认；王琪瑶 7/7\n          * 持续跟进订单信息，依据26年9月正式确认结果更新量产计划。\n          3、备料规则确认\n          * 已完成第一轮备料规则协商，并向客户说明材料LT；\n          * 客户端在确认备料的责任分担；预计7月底确认备料方案\n6/3：1、已完成LT/MOQ/MPQ数据提供；客户要求下单后21天需要完成订单交付，需要商务端提供客户预测明细（周）；需要开发端评估物料备料风险等级（专用or通用）明确给物管，结合材料风险等级进行预测备料；-业务联络6.22 会议确认相关细则；-物管、车间、仓库、开发、商务-完成\n--已完成",
@@ -131,7 +133,7 @@
         "sequence": "8",
         "proposedDate": "46191-01-01",
         "requiredDate": "",
-        "startWeek": "46191-W25",
+        "startWeek": "2025-W25",
         "endWeek": "2026-W35",
         "status": "Closed",
         "color": "#39b994",
