@@ -1,6 +1,6 @@
 {
-  "version": 7,
-  "updatedAt": "2026-12-25T00:39:54.721Z",
+  "version": 8,
+  "updatedAt": "2026-12-25T00:40:01.388Z",
   "store": {
     "outdoor-01": [
       {
@@ -11,7 +11,7 @@
         "sequence": "7",
         "proposedDate": "46154-01-01",
         "requiredDate": "2026-05-14",
-        "startWeek": "46154-W01",
+        "startWeek": "2025-W25",
         "endWeek": "2026-W20",
         "status": "Closed",
         "color": "#39b994",
@@ -37,10 +37,10 @@
         "sequence": "8",
         "proposedDate": "46154-01-01",
         "requiredDate": "2026-05-13",
-        "startWeek": "2025-W25",
+        "startWeek": "46154-W01",
         "endWeek": "2026-W20",
-        "status": "Custom",
-        "color": "#5b8dee",
+        "status": "Closed",
+        "color": "#39b994",
         "improvement": "材料质量异常开专题会形成管理措施",
         "remark": "",
         "acceptance": "",
@@ -50,7 +50,9 @@
         "sourceRow": 15,
         "sourceProject": "P11_路灯",
         "endBasis": "导入表格",
-        "redFields": [],
+        "redFields": [
+          "status"
+        ],
         "richText": {}
       },
       {
