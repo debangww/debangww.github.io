@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T02:25:21.893Z",
+  "updatedAt": "2026-12-25T02:28:50.260Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -4272,9 +4272,9 @@
     "commercial::SY26189::L10_ESXF投光灯::L10::商用户外开发一组::": {
       "completion": {
         "confirmed": true,
-        "confirmedAt": "2026-12-18T02:30:38.286Z",
-        "updatedAt": "2026-12-18T02:30:38.286Z",
-        "period": "WK51"
+        "confirmedAt": "2026-12-25T02:28:31.139Z",
+        "updatedAt": "2026-12-25T02:28:31.139Z",
+        "period": "WK52"
       }
     },
     "commercial::SY::S102_投光灯（不带驱动）--Ⅱ类灯具::S102::商用户外开发一组::88": {
