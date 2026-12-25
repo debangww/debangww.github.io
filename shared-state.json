@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T02:28:50.260Z",
+  "updatedAt": "2026-12-25T02:28:54.213Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -4863,9 +4863,9 @@
       },
       "completion": {
         "confirmed": true,
-        "confirmedAt": "2026-12-18T02:12:41.219Z",
-        "updatedAt": "2026-12-18T02:12:41.219Z",
-        "period": "WK51"
+        "confirmedAt": "2026-12-25T02:28:53.020Z",
+        "updatedAt": "2026-12-25T02:28:53.020Z",
+        "period": "WK52"
       }
     },
     "commercial::SY26177::P42 50W、100W TUYA投光灯::P42::商用户外开发一组::": {
