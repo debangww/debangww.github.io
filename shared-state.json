@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T02:12:27.032Z",
+  "updatedAt": "2026-12-25T02:14:55.945Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -4671,9 +4671,9 @@
       },
       "completion": {
         "confirmed": true,
-        "confirmedAt": "2026-12-18T02:11:58.819Z",
-        "updatedAt": "2026-12-18T02:11:58.819Z",
-        "period": "WK51"
+        "confirmedAt": "2026-12-25T02:14:54.581Z",
+        "updatedAt": "2026-12-25T02:14:54.581Z",
+        "period": "WK52"
       }
     },
     "commercial::SY26127_1::S100_投光灯_G4投光灯::S100::商用户外开发一组::": {
