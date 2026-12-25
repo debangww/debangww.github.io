@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T02:44:07.223Z",
+  "updatedAt": "2026-12-25T02:44:09.933Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -6291,10 +6291,10 @@
     },
     "commercial::SY::P11_路灯_印尼_飞马路灯::P11::商用户外开发二组::71": {
       "coordination": {
-        "text": "2、样品寄送\n1、客户驱动选型确认；洪义理 12/4",
+        "text": "2、样品寄送； xuao\n1、客户驱动选型确认；洪义理 12/4",
         "segments": [
           {
-            "text": "2、样品寄送",
+            "text": "2、样品寄送； xuao",
             "color": null,
             "strike": false
           },
@@ -6310,9 +6310,9 @@
           }
         ],
         "newLines": [
-          "2、样品寄送"
+          "2、样品寄送； xuao"
         ],
-        "updatedAt": "2026-12-25T02:44:06.094Z",
+        "updatedAt": "2026-12-25T02:44:08.683Z",
         "period": "WK52"
       }
     }
