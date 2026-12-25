@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T02:31:13.479Z",
+  "updatedAt": "2026-12-25T02:31:17.630Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -5984,9 +5984,9 @@
     "commercial::SY26127_3::S100_G4投光灯  常规版::S100::商用户外开发一组::": {
       "completion": {
         "confirmed": true,
-        "confirmedAt": "2026-12-18T02:13:00.666Z",
-        "updatedAt": "2026-12-18T02:13:00.666Z",
-        "period": "WK51"
+        "confirmedAt": "2026-12-25T02:31:16.532Z",
+        "updatedAt": "2026-12-25T02:31:16.532Z",
+        "period": "WK52"
       }
     },
     "commercial::SY::C75  Flip Strip 2ft；4ft； 8ft；散件::C75::商用室内开发一组::70": {
