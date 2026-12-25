@@ -533,6 +533,48 @@ main {
   color: #158a6d;
 }
 
+.project-status-tag {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 20px;
+  padding: 2px 7px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: #f0f3f2;
+  color: #667570;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.project-status-tag[data-status="正常推进"] {
+  border-color: #b9e7da;
+  background: var(--mint-soft);
+  color: #158a6d;
+}
+
+.project-status-tag[data-status="项目后延"] {
+  border-color: #f0dcae;
+  background: var(--amber-soft);
+  color: #9a610d;
+}
+
+.project-status-tag[data-status="项目暂停"] {
+  border-color: #efc3ca;
+  background: var(--red-soft);
+  color: #b4232f;
+}
+
+.project-status-tag[data-status="完成"],
+.project-status-tag[data-status="正常完成"],
+.project-status-tag[data-status="已完成"] {
+  border-color: #b9cdf7;
+  background: var(--blue-soft);
+  color: #4978c7;
+}
+
 .estimated-tag {
   background: var(--amber-soft);
   color: #a86b11;

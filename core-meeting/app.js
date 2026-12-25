@@ -5,7 +5,7 @@
   const app = document.querySelector("#app");
   const drawerRoot = document.querySelector("#drawer-root");
   const toastElement = document.querySelector("#toast");
-  const STORAGE_KEY = "illumination-core-project-timeline-v10";
+  const STORAGE_KEY = "illumination-core-project-timeline-v11";
   const PENDING_STORAGE_KEY =
     "illumination-core-project-timeline-pending-v1";
   const RED_TRACKED_FIELDS = [
@@ -904,8 +904,14 @@
     });
   }
 
+  function projectStatusMarkup(status) {
+    const label = String(status || "").trim() || "状态未标注";
+    return `<span class="project-status-tag" data-status="${escapeHTML(
+      label,
+    )}">${escapeHTML(label)}</span>`;
+  }
+
   function projectRow(project) {
-    const statusIsDone = project.status === "完成";
     return `
       <a class="project-row" href="#/project/${escapeHTML(project.id)}" aria-label="打开项目 ${escapeHTML(project.name)}">
         <div class="project-key">
@@ -923,7 +929,7 @@
           <div class="project-title-line">
             <h2 class="project-title">${escapeHTML(project.name)}</h2>
             <span class="level-tag">${escapeHTML(project.level || "未分级")}</span>
-            ${statusIsDone ? '<span class="status-tag done">完成</span>' : ""}
+            ${projectStatusMarkup(project.status)}
             ${project.dueEstimated ? '<span class="estimated-tag">日期预估</span>' : ""}
           </div>
           <div class="project-meta">
@@ -1066,7 +1072,7 @@
             <p>选择一个项目进入会议任务表。项目来自两份核心项目清单，任务内容按原始会议记录持续调整。</p>
           </div>
           <aside class="source-note">
-            <strong>项目与会议任务已同步</strong>
+            <strong>项目、状态与会议任务已同步</strong>
             商用户外 ${counts.outdoor} 个，商用室内 ${counts.indoor} 个，共 ${allProjectTasks().length} 条会议任务。
           </aside>
         </div>
@@ -2395,6 +2401,7 @@
                 }
                 <span class="hero-kicker-text">${escapeHTML(project.projectNo)}</span>
                 <span class="level-tag">${escapeHTML(project.level || "未分级")}</span>
+                ${projectStatusMarkup(project.status)}
                 ${project.dueEstimated ? '<span class="estimated-tag">日期待确认</span>' : ""}
               </div>
             </div>
