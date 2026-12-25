@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T01:29:29.984Z",
+  "updatedAt": "2026-12-25T01:29:33.724Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -5690,10 +5690,10 @@
     },
     "commercial::SY::天空灯 G2::S100::商用室内开发二组::77": {
       "coordination": {
-        "text": "2、手板样品准备； 程fuz\n1、模具开模跟踪——孙敏12/17",
+        "text": "2、手板样品准备； 程富z\n1、模具开模跟踪——孙敏12/17",
         "segments": [
           {
-            "text": "2、手板样品准备； 程fuz",
+            "text": "2、手板样品准备； 程富z",
             "color": "#ff0000",
             "strike": false
           },
@@ -5709,9 +5709,9 @@
           }
         ],
         "newLines": [
-          "2、手板样品准备； 程fuz"
+          "2、手板样品准备； 程富z"
         ],
-        "updatedAt": "2026-12-25T01:29:22.507Z",
+        "updatedAt": "2026-12-25T01:29:29.213Z",
         "period": "WK52"
       }
     }
