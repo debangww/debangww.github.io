@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T01:14:13.208Z",
+  "updatedAt": "2026-12-25T01:15:42.259Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -1121,9 +1121,9 @@
       },
       "completion": {
         "confirmed": true,
-        "confirmedAt": "2026-12-18T01:48:18.488Z",
-        "updatedAt": "2026-12-18T01:48:18.488Z",
-        "period": "WK51"
+        "confirmedAt": "2026-12-25T01:15:40.714Z",
+        "updatedAt": "2026-12-25T01:15:40.714Z",
+        "period": "WK52"
       }
     },
     "commercial::SY26198::L10 Troffer_PLS感应器项目::L10::商用室内开发一组::": {
