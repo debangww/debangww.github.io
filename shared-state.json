@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T02:36:48.389Z",
+  "updatedAt": "2026-12-25T02:37:11.259Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -5128,9 +5128,9 @@
       },
       "completion": {
         "confirmed": true,
-        "confirmedAt": "2026-12-18T02:12:25.232Z",
-        "updatedAt": "2026-12-18T02:12:25.232Z",
-        "period": "WK51"
+        "confirmedAt": "2026-12-25T02:37:10.134Z",
+        "updatedAt": "2026-12-25T02:37:10.134Z",
+        "period": "WK52"
       }
     },
     "commercial::SY26142::S105工矿灯 150W(原200W)::S105::商用户外开发一组::": {
