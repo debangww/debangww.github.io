@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T01:09:22.773Z",
+  "updatedAt": "2026-12-25T01:10:13.304Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -1565,106 +1565,129 @@
         "period": "WK51"
       },
       "coordination": {
-        "text": "12、正式订单下周流转；---商务12/23\n11、安特源驱动IC买料异常，交期回复1/25到货，业务需求越南1/28完成大货入库，驱动电源协调\n10、背板厚度只能用0.25，价格上涨4%，再确认—项红阳12/7→12/11\n9、初始与设计评审合并开展—  项红阳12/7  12/14完成条件项资料补充\n8、12/2下发试产单—项红阳\n7、试制长交期需要在10/9下发--项红阳 10/9\n6、DLC样品寄出—红阳 8/28\n5、设计评审资料整理与DQ确认；---项红阳 9/11\n4、工程样品制作+测试—项红阳   9/4\n3、认证样品8/14完成8\n2、项目计划已列好，立项内容错误被退回；\n1、20号进行项目启动会--王可",
+        "text": "12、正式订单下周流转；---商务12/23-\n11、安特源驱动IC买料异常，交期回复1/25到货，业务需求越南1/28完成大货入库，驱动电源协调，目前协调1/11到横店\n10、背板厚度只能用0.25，价格上涨4%，再确认—项红阳12/7→12/11\n9、初始与设计评审合并开展—  项红阳12/7  12/14完成条件项资料补充\n8、12/2下发试产单—项红阳\n7、试制长交期需要在10/9下发--项红阳 10/9\n6、DLC样品寄出—红阳 8/28\n5、设计评审资料整理与DQ确认；---项红阳 9/11\n4、工程样品制作+测试—项红阳   9/4\n3、认证样品8/14完成8\n2、项目计划已列好，立项内容错误被退回；\n1、20号进行项目启动会--王可",
         "segments": [
           {
-            "text": "12、正式订单下周流转；---商务12/23",
-            "color": "#ff0000"
+            "text": "12、正式订单下周流转；---商务12/23-",
+            "color": "#ff0000",
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
-            "text": "11、安特源驱动IC买料异常，交期回复1/25到货，业务需求越南1/28完成大货入库，驱动电源协调",
-            "color": "#ff0000"
+            "text": "11、安特源驱动IC买料异常，交期回复1/25到货，业务需求越南1/28完成大货入库，驱动电源协调，目前协调1/11到横店",
+            "color": "#ff0000",
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "10、背板厚度只能用0.25，价格上涨4%，再确认—项红阳12/7→12/11",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "9、初始与设计评审合并开展—  项红阳12/7  12/14完成条件项资料补充",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "8、12/2下发试产单—项红阳",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "7、试制长交期需要在10/9下发--项红阳 10/9",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "6、DLC样品寄出—红阳 8/28",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "5、设计评审资料整理与DQ确认；---项红阳 9/11",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "4、工程样品制作+测试—项红阳   9/4",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "3、认证样品8/14完成8",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "2、项目计划已列好，立项内容错误被退回；",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "\n",
-            "color": null
+            "color": null,
+            "strike": false
           },
           {
             "text": "1、20号进行项目启动会--王可",
-            "color": null
+            "color": null,
+            "strike": false
           }
         ],
         "newLines": [
-          "12、正式订单下周流转；---商务12/23"
+          "12、正式订单下周流转；---商务12/23-"
         ],
-        "updatedAt": "2026-12-18T01:09:19.064Z",
-        "period": "WK51"
+        "updatedAt": "2026-12-25T01:10:11.768Z",
+        "period": "WK52"
       }
     },
     "commercial::SY26183::A83_北美_1*4面板::A83::商用室内开发一组::": {
