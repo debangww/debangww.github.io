@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T01:42:41.123Z",
+  "updatedAt": "2026-12-25T01:42:44.771Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -5788,6 +5788,12 @@
           "3、确认单独认证和随机认证的价差 -廖立锋、福展"
         ],
         "updatedAt": "2026-12-25T01:42:37.174Z",
+        "period": "WK52"
+      },
+      "completion": {
+        "confirmed": true,
+        "confirmedAt": "2026-12-25T01:42:40.404Z",
+        "updatedAt": "2026-12-25T01:42:40.404Z",
         "period": "WK52"
       }
     }
