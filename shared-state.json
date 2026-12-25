@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T01:57:26.885Z",
+  "updatedAt": "2026-12-25T01:57:42.011Z",
   "updates": {
     "civil::MY25271::S100_球泡灯_PLC HF+mains_P0050433::S100::民用光源开发一组::": {
       "coordination": {
@@ -3276,9 +3276,9 @@
     "commercial::SY26157::S13_三防灯::S13::商用室内开发三组::": {
       "completion": {
         "confirmed": true,
-        "confirmedAt": "2026-12-18T01:58:28.570Z",
-        "updatedAt": "2026-12-18T01:58:28.570Z",
-        "period": "WK51"
+        "confirmedAt": "2026-12-25T01:57:40.397Z",
+        "updatedAt": "2026-12-25T01:57:40.397Z",
+        "period": "WK52"
       }
     },
     "commercial::SY26144::O02_沙特三防灯::O02::商用室内开发三组::": {
