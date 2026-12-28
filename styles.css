@@ -8156,3 +8156,308 @@ body.is-project-detail .dossier-sticky-head {
     min-width: max-content;
   }
 }
+
+/* Compact project summary matching the reference layout */
+.detail-return-bar {
+  width: 100%;
+  max-width: none;
+  justify-content: flex-start;
+  margin-bottom: 0;
+  padding: 0.35rem 0.4rem;
+  background: rgb(255 255 255 / 88%);
+  border-color: rgb(17 36 70 / 8%);
+  border-radius: 0.875rem;
+  box-shadow: 0 6px 22px rgb(18 38 76 / 6%);
+}
+
+.detail-nav-actions {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  margin-left: auto;
+}
+
+.detail-nav-actions .dossier-action {
+  min-height: 2rem;
+  padding: 0 0.8rem;
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+}
+
+.detail-nav-actions .dossier-action:hover {
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-color: rgb(35 79 218 / 18%);
+}
+
+.project-summary-card {
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid rgb(17 36 70 / 8%);
+  border-radius: 1.125rem;
+  box-shadow: 0 14px 38px rgb(19 42 82 / 12%);
+}
+
+.project-summary-card .dossier-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(25rem, 30rem);
+  gap: 1.75rem;
+  align-items: center;
+  padding: 1rem 1.35rem 1.05rem;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.project-summary-card .dossier-hero::after {
+  display: none;
+}
+
+.project-summary-card .dossier-title-row {
+  gap: 0.75rem;
+  margin: 0 0 0.55rem;
+}
+
+.project-summary-card .dossier-title-row h3 {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.15vw, 2rem);
+  line-height: 1.2;
+}
+
+.project-summary-card .dossier-status-group {
+  gap: 0.4rem;
+}
+
+.project-summary-card .dossier-status-group .status-pill {
+  min-height: 1.8rem;
+  padding: 0 0.7rem;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: rgb(218 52 68 / 84%);
+  border-color: rgb(255 255 255 / 18%);
+}
+
+.project-summary-card .dossier-status-group .status-pill[data-status="正常推进"] {
+  background: rgb(19 145 121 / 62%);
+}
+
+.project-summary-card .dossier-status-group .status-pill[data-status="项目后延"] {
+  background: rgb(210 44 60 / 88%);
+}
+
+.project-summary-card .dossier-status-group .status-pill[data-status="项目暂停"] {
+  background: rgb(134 16 31 / 94%);
+}
+
+.dossier-summary-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.85rem;
+  align-items: center;
+  color: rgb(255 255 255 / 76%);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.dossier-summary-meta > span {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.dossier-summary-meta .icon {
+  width: 0.8rem;
+  height: 0.8rem;
+  opacity: 0.7;
+}
+
+.dossier-summary-meta .dossier-code {
+  color: #fff;
+  font-weight: 600;
+}
+
+.project-summary-card .dossier-hero-side {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+}
+
+.project-summary-card .stage-rail-card {
+  width: 100%;
+  padding: 0.15rem 0 0.15rem 1.6rem;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 0;
+  backdrop-filter: none;
+}
+
+.project-summary-card .stage-rail-head {
+  justify-content: center;
+  margin-bottom: 0.75rem;
+  color: rgb(255 255 255 / 68%);
+  font-size: 0.6875rem;
+}
+
+.project-summary-card .stage-rail-head strong {
+  display: none;
+}
+
+.project-summary-card .stage-rail-card.is-special .stage-rail-head {
+  justify-content: space-between;
+}
+
+.project-summary-card .stage-rail-card.is-special .stage-rail-head strong {
+  display: block;
+  color: #fff;
+}
+
+.project-summary-card .stage-rail-card.is-special {
+  background: transparent;
+}
+
+.project-timeline-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  background: #fff;
+  border-top: 1px solid #e7ebf2;
+}
+
+.project-timeline-cell {
+  min-width: 0;
+  padding: 0.75rem 1rem 0.85rem;
+  background: #fff;
+}
+
+.project-timeline-cell + .project-timeline-cell {
+  border-left: 1px solid #e7ebf2;
+}
+
+.project-timeline-cell.is-commit {
+  background: #edf4ff;
+}
+
+.project-timeline-cell.is-commit strong {
+  color: #2458c8;
+}
+
+.project-timeline-cell.is-forecast.is-delay {
+  background: #fff0f2;
+  box-shadow: inset 3px 0 0 rgb(216 47 71 / 42%);
+}
+
+.project-timeline-cell.is-forecast.is-delay strong {
+  color: #d42a3e;
+}
+
+.project-timeline-cell.is-delay .project-timeline-label {
+  color: #c92a3d;
+}
+
+.project-timeline-label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: baseline;
+  min-height: 1.25rem;
+  margin-bottom: 0.45rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.timeline-inline-note {
+  color: inherit;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.project-timeline-cell.is-advance .project-timeline-label,
+.project-timeline-cell.is-advance strong {
+  color: var(--teal);
+}
+
+.project-timeline-cell strong {
+  display: block;
+  min-height: 1.8rem;
+  color: var(--ink);
+  font-family: var(--font-number);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+}
+
+.project-timeline-cell strong.is-invalid {
+  color: var(--red);
+}
+
+.project-summary-warning {
+  border-top: 1px solid rgb(216 47 71 / 16%);
+  border-radius: 0;
+}
+
+.dossier-sticky-head {
+  gap: 0.6rem;
+}
+
+@media (max-width: 1180px) {
+  .project-summary-card .dossier-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .project-summary-card .dossier-hero-side {
+    max-width: none;
+  }
+
+  .project-summary-card .stage-rail-card {
+    padding: 0.75rem 0 0;
+    border-top: 1px solid rgb(255 255 255 / 14%);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .detail-return-bar {
+    flex-wrap: wrap;
+  }
+
+  .detail-nav-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .detail-nav-actions .dossier-action {
+    flex: 1;
+  }
+
+  .project-timeline-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .project-timeline-cell:nth-child(4) {
+    border-left: 0;
+  }
+
+  .project-timeline-cell:nth-child(n + 4) {
+    border-top: 1px solid #e7ebf2;
+  }
+}
+
+@media (max-width: 560px) {
+  .project-timeline-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .project-timeline-cell:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .project-timeline-cell:nth-child(n + 3) {
+    border-top: 1px solid #e7ebf2;
+  }
+}

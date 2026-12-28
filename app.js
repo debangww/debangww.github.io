@@ -3347,6 +3347,7 @@
         label: "承诺完成",
         value: rawValue(project, FIELD_ALIASES.committedDate),
         key: true,
+        kind: "commit",
       },
       {
         label: "本周预测",
@@ -3355,6 +3356,7 @@
         key: true,
         note: forecastComparisonNote,
         tone: forecastTone,
+        kind: "forecast",
       },
       {
         label: "实际完成",
@@ -3375,6 +3377,7 @@
           hasRemainingManagementDays && remainingManagementNumber < 0
             ? "is-delay"
             : "",
+        kind: "remaining",
       },
     ];
 
@@ -3406,118 +3409,89 @@
           <span>${escapeHTML(projectDeveloper(project))} · ${escapeHTML(
             state.archiveSupervisor || "全部项目主管"
           )}</span>
+          <div class="detail-nav-actions">
+            <button class="dossier-action" type="button" data-open-project="${escapeAttr(
+              previous.key
+            )}" data-project-return="${escapeAttr(state.detailReturnPage)}">上一项目</button>
+            <button class="dossier-action" type="button" data-open-project="${escapeAttr(
+              next.key
+            )}" data-project-return="${escapeAttr(state.detailReturnPage)}">下一项目</button>
+          </div>
         </div>
-        <article class="dossier-hero ${
-          project.status === "项目暂停" ? "is-paused" : ""
-        }">
-          <div class="dossier-hero-main">
-            <div class="dossier-topline">
-              <span class="dossier-hero-meta">
-                <span class="dossier-code">${escapeHTML(displayProjectId(project))}</span>
-                <span class="dossier-meta-item">
-                  <svg class="icon" aria-hidden="true"><use href="#icon-people"></use></svg>
-                  NPI ${escapeHTML(npiSpecialist)}
+        <div class="project-summary-card">
+          <article class="dossier-hero ${
+            project.status === "项目暂停" ? "is-paused" : ""
+          }">
+            <div class="dossier-hero-main">
+              <div class="dossier-title-row">
+                <h3>
+                  ${
+                    completionConfirmed
+                      ? '<span class="project-completion-check"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg></span>'
+                      : ""
+                  }
+                  <span>${escapeHTML(project.name)}</span>
+                </h3>
+                <span class="dossier-status-group">
+                  ${
+                    completionConfirmed
+                      ? '<span class="completion-badge"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>已完成确认</span>'
+                      : ""
+                  }
+                  ${statusPill(project.status)}
                 </span>
-                <span class="dossier-meta-item">等级 ${escapeHTML(level || "未标注")}</span>
-                <span class="dossier-meta-item">${escapeHTML(projectDeveloper(project))}</span>
-              </span>
-              <div class="dossier-actions">
-                <button class="dossier-action" type="button" data-open-project="${escapeAttr(
-                  previous.key
-                )}" data-project-return="${escapeAttr(state.detailReturnPage)}">上一项目</button>
-                <button class="dossier-action" type="button" data-open-project="${escapeAttr(
-                  next.key
-                )}" data-project-return="${escapeAttr(state.detailReturnPage)}">下一项目</button>
+              </div>
+              <div class="dossier-summary-meta">
+                <span class="dossier-code">${escapeHTML(displayProjectId(project))}</span>
+                <span><svg class="icon" aria-hidden="true"><use href="#icon-people"></use></svg>NPI ${escapeHTML(npiSpecialist)}</span>
+                <span>项目等级 ${escapeHTML(level || "未标注")}</span>
+                <span>${escapeHTML(projectDeveloper(project))}</span>
+                <span>${escapeHTML(project.category || "未标注")} / ${escapeHTML(
+                  normalizeProduction(project.production)
+                )}</span>
               </div>
             </div>
-            <div class="dossier-title-row">
-              <h3>
-                ${
-                  completionConfirmed
-                    ? '<span class="project-completion-check"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg></span>'
-                    : ""
-                }
-                <span>${escapeHTML(project.name)}</span>
-              </h3>
-              <span class="dossier-status-group">
-                ${
-                  completionConfirmed
-                    ? '<span class="completion-badge"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>已完成确认</span>'
-                    : ""
-                }
-                ${statusPill(project.status)}
-              </span>
-            </div>
-            <div class="dossier-subline dossier-hero-facts">
-              <span><small>产品类别</small>${escapeHTML(project.category || "未标注")}</span>
-              <span><small>开发部门</small>${escapeHTML(projectDeveloper(project))}</span>
-              <span><small>生产工厂</small>${escapeHTML(normalizeProduction(project.production))}</span>
-              <span><small>项目主管</small>${escapeHTML(projectSupervisor(project))}</span>
-            </div>
+            <div class="dossier-hero-side">${renderProjectStageRail(project)}</div>
+          </article>
+          <div class="project-timeline-strip">
+            ${timeline
+              .map(
+                (item) => `
+                  <div class="project-timeline-cell ${item.key ? "is-key" : ""} ${
+                    item.delay ? "is-delay" : ""
+                  } ${item.tone || ""} ${item.kind ? `is-${item.kind}` : ""}">
+                    <div class="project-timeline-label">
+                      <span>${escapeHTML(item.label)}</span>
+                      ${
+                        item.note
+                          ? `<small class="timeline-inline-note">${escapeHTML(
+                              item.note
+                            )}</small>`
+                          : ""
+                      }
+                    </div>
+                    <strong class="${item.invalid ? "is-invalid" : ""}">${escapeHTML(
+                      item.display ?? (formatDate(item.value) || "待补充")
+                    )}</strong>
+                  </div>
+                `
+              )
+              .join("")}
           </div>
-          <div class="dossier-hero-side">${renderProjectStageRail(project)}</div>
-        </article>
+          ${
+            actualCompletion.status === "invalid"
+              ? `<div class="completion-date-warning project-summary-warning" role="alert">
+                  <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg>
+                  <span>WPS「实际完成项目时间」的数据无法识别，请检查原值：<strong>${escapeHTML(
+                    actualCompletion.raw
+                  )}</strong></span>
+                </div>`
+              : ""
+          }
+        </div>
       </div>
 
       <div class="dossier-scroll-content">
-      <section class="panel timeline-panel">
-        <div class="panel-heading">
-          <div class="panel-title-wrap">
-            <span class="panel-icon">
-              <svg class="icon" aria-hidden="true"><use href="#icon-layers"></use></svg>
-            </span>
-            <div>
-              <p class="panel-index">DELIVERY TIMELINE</p>
-              <h3>关键节点</h3>
-            </div>
-          </div>
-          <div class="timeline-head-actions">
-            ${
-              actualCompletion.status === "invalid"
-                ? `<span class="data-quality-alert" role="alert" title="WPS 原值：${escapeAttr(
-                    actualCompletion.raw
-                  )}">
-                    <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg>
-                    实际完成日期异常
-                  </span>`
-                : ""
-            }
-            <span class="panel-hint">${escapeHTML(delayText(delayDays))}</span>
-          </div>
-        </div>
-        <div class="timeline">
-          ${timeline
-            .map(
-              (item) => `
-                <div class="timeline-item ${item.key ? "is-key" : ""} ${
-                  item.delay ? "is-delay" : ""
-                } ${item.tone || ""}">
-                  <span>${escapeHTML(item.label)}</span>
-                  <strong class="${item.invalid ? "is-invalid" : ""}">${escapeHTML(
-                    item.display ?? (formatDate(item.value) || "待补充")
-                  )}</strong>
-                  ${
-                    item.note
-                      ? `<small class="timeline-note">${escapeHTML(item.note)}</small>`
-                      : ""
-                  }
-                </div>
-              `
-            )
-            .join("")}
-        </div>
-        ${
-          actualCompletion.status === "invalid"
-            ? `<div class="completion-date-warning" role="alert">
-                <svg class="icon" aria-hidden="true"><use href="#icon-alert"></use></svg>
-                <span>WPS「实际完成项目时间」的数据无法识别，请检查原值：<strong>${escapeHTML(
-                  actualCompletion.raw
-                )}</strong></span>
-              </div>`
-            : ""
-        }
-      </section>
-
       <div class="dossier-stack">
         <section class="panel risk-panel">
           <div class="panel-heading">
