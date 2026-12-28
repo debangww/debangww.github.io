@@ -263,6 +263,7 @@
     taskStates: loadTaskStates(),
     hideCompletedTasks: false,
     editingTaskKey: "",
+    addingTask: false,
     comparisonType: "all",
     previousGroup: loadPreviousGroup(),
   };
@@ -3149,16 +3150,17 @@
         autoCompleted,
         edited: typeof record.text === "string",
         isNew:
+          Boolean(record.isNew) ||
           group.sourceLines.some((line) =>
             newLines.has(normalizeContentLine(line))
-          ) || newLines.has(normalizeContentLine(displayText)),
+          ) ||
+          newLines.has(normalizeContentLine(displayText)),
         ...postpone,
       };
     });
   }
 
-  function persistCoordinationTasks(project) {
-    const tasks = projectCoordinationTasks(project);
+  function persistCoordinationTaskList(project, tasks) {
     const segments = [];
     const textLines = [];
     tasks.forEach((task, index) => {
@@ -3171,14 +3173,23 @@
     const record = {
       text: textLines.join("\n"),
       segments,
-      newLines: newLinesFor(project, "coordination").size
-        ? [...newLinesFor(project, "coordination")]
-        : [],
+      newLines: [
+        ...new Set([
+          ...newLinesFor(project, "coordination"),
+          ...tasks
+            .filter((task) => task.isNew)
+            .map((task) => normalizeContentLine(task.text)),
+        ]),
+      ],
       updatedAt: new Date().toISOString(),
       period: state.data.meta.period,
     };
     setManualEdit(project, "coordination", record);
     void pushSharedCoordination(project, record);
+  }
+
+  function persistCoordinationTasks(project) {
+    persistCoordinationTaskList(project, projectCoordinationTasks(project));
   }
 
   function rerenderCurrentProjectDetail() {
@@ -3252,6 +3263,77 @@
     window.clearTimeout(coordinationSaveTimer);
     state.editingTaskKey = "";
     rerenderCurrentProjectDetail();
+  }
+
+  function beginNewCoordinationTask() {
+    window.clearTimeout(coordinationSaveTimer);
+    state.editingTaskKey = "";
+    state.addingTask = true;
+    rerenderCurrentProjectDetail();
+    window.setTimeout(
+      () => document.querySelector("[data-new-task-editor]")?.focus(),
+      0
+    );
+  }
+
+  function cancelNewCoordinationTask() {
+    state.addingTask = false;
+    rerenderCurrentProjectDetail();
+  }
+
+  function saveNewCoordinationTask(project) {
+    const editor = document.querySelector("[data-new-task-editor]");
+    if (!editor) {
+      return;
+    }
+    const text = editor.value.trim();
+    if (!text) {
+      showToast("请输入新增任务内容。");
+      editor.focus();
+      return;
+    }
+    const identity = `${projectIdentity(project)}::${state.data.meta.period}`;
+    const now = new Date().toISOString();
+    const currentTasks = projectCoordinationTasks(project);
+    const nextTasks = [
+      {
+        text,
+        segments: [{ text, color: null, strike: false }],
+        completed: false,
+        edited: true,
+        isNew: true,
+        postponed: false,
+        repeated: false,
+        count: 0,
+      },
+      ...currentTasks.map((task) => ({ ...task })),
+    ];
+    const nextRecords = {};
+    nextTasks.forEach((task, index) => {
+      const record = {
+        completed: task.completed,
+        isNew: Boolean(task.isNew),
+        updatedAt: now,
+      };
+      if (index === 0 || task.edited) {
+        record.text = task.text;
+      }
+      if (index === 0) {
+        record.createdAt = now;
+      }
+      nextRecords[`task-${index}`] = record;
+    });
+    state.taskStates[identity] = nextRecords;
+    saveTaskStates();
+    state.addingTask = false;
+    persistCoordinationTaskList(project, nextTasks);
+    rerenderCurrentProjectDetail();
+    showToast("任务已新增。");
+    window.setTimeout(() => {
+      document
+        .querySelector(".coordination-panel")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 0);
   }
 
   function autoSaveCoordinationTaskDraft(project, taskKey, text) {
@@ -3701,6 +3783,13 @@
                 ? '<span class="task-postpone-summary">含后延任务</span>'
                 : ""
             }
+            ${
+              maintenanceEnabled
+                ? `<button class="button button-primary task-add-button" type="button" data-task-add>
+                    <span aria-hidden="true">＋</span>新增任务
+                  </button>`
+                : ""
+            }
             ${renderWpsMaintenanceLink()}
             ${
               maintenanceEnabled
@@ -3730,6 +3819,27 @@
           </button>
         </div>
         <div class="coordination-task-list">
+          ${
+            maintenanceEnabled && state.addingTask
+              ? `<article class="coordination-task task-new-draft is-new">
+                  <span class="task-new-rail" aria-hidden="true">＋</span>
+                  <div class="task-card-main">
+                    <div class="task-edit-box">
+                      <span class="task-new-draft-label">新增任务</span>
+                      <textarea
+                        data-new-task-editor
+                        rows="2"
+                        placeholder="输入任务内容，可同时填写责任人和时间"
+                      ></textarea>
+                      <div class="task-edit-actions">
+                        <button class="button button-quiet" type="button" data-new-task-cancel>取消</button>
+                        <button class="button button-primary" type="button" data-new-task-save>保存新增任务</button>
+                      </div>
+                    </div>
+                  </div>
+                </article>`
+              : ""
+          }
           ${
             tasks.length === 0
               ? '<div class="task-empty-state">协调事项暂未填写</div>'
@@ -5266,6 +5376,24 @@
         return;
       }
 
+      if (event.target.closest("[data-task-add]")) {
+        beginNewCoordinationTask();
+        return;
+      }
+
+      if (event.target.closest("[data-new-task-save]")) {
+        const project = currentProject();
+        if (project) {
+          saveNewCoordinationTask(project);
+        }
+        return;
+      }
+
+      if (event.target.closest("[data-new-task-cancel]")) {
+        cancelNewCoordinationTask();
+        return;
+      }
+
       const taskToggle = event.target.closest("[data-task-toggle]");
       if (taskToggle) {
         const project = currentProject();
@@ -5417,6 +5545,20 @@
     });
 
     document.addEventListener("keydown", (event) => {
+      const newTaskEditor = event.target.closest("[data-new-task-editor]");
+      if (newTaskEditor && (event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        const project = currentProject();
+        if (project) {
+          saveNewCoordinationTask(project);
+        }
+        return;
+      }
+      if (newTaskEditor && event.key === "Escape") {
+        event.preventDefault();
+        cancelNewCoordinationTask();
+        return;
+      }
       const coordinationEditor = event.target.closest(
         "[data-coordination-editor]"
       );

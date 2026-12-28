@@ -8677,6 +8677,53 @@ body.is-project-detail .dossier-sticky-head {
   box-shadow: none;
 }
 
+.panel-heading-actions .task-add-button {
+  color: #fff;
+  font-weight: 600;
+  background: var(--brand);
+  border-color: var(--brand);
+  box-shadow: 0 0.25rem 0.65rem rgb(35 79 218 / 18%);
+}
+
+.panel-heading-actions .task-add-button:hover {
+  color: #fff;
+  background: #1748c7;
+  border-color: #1748c7;
+}
+
+.task-add-button > span {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.coordination-task.task-new-draft {
+  grid-template-columns: auto minmax(0, 1fr);
+  background: #f5f8ff;
+  border: 1px dashed rgb(35 79 218 / 42%);
+  box-shadow: inset 0.1875rem 0 0 var(--brand);
+}
+
+.task-new-rail {
+  display: grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
+  margin-top: 0.05rem;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1;
+  background: var(--brand);
+  border-radius: 0.35rem;
+}
+
+.task-new-draft-label {
+  justify-self: start;
+  color: var(--brand);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
 .task-card-meta:empty {
   display: none;
 }
