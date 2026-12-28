@@ -3061,8 +3061,13 @@
 
   function detectTaskCompleted(text) {
     const value = String(text || "").replace(/\s+/g, " ");
-    return /(?<!未|待|计划|预计|目标|无法|不能)(?:已完成|已完结|完结|完成)(?=$|[\s,，。；;、—\-）)])/.test(
-      value
+    return (
+      /(?<!未|待|计划|预计|目标|无法|不能)(?:已完成|已完结|完结|完成)(?=$|[\s,，。；;、—\-）)])/.test(
+        value
+      ) ||
+      /(?:^|[\s,，。；;、/—\-（(【\[])(?:ok)(?=$|[\s,，。；;、/—\-）)】\]])/i.test(
+        value
+      )
     );
   }
 
@@ -3826,7 +3831,7 @@
         <div class="task-panel-note">
           <span><i class="task-note-dot is-new"></i>新增任务</span>
           <span><i class="task-note-dot is-postponed"></i>后延任务</span>
-          <span>WPS 备注含“完成 / 已完成 / 完结 / 已完结”时自动识别为已完成。</span>
+          <span>WPS 备注含“完成 / 已完成 / 完结 / 已完结 / OK”时自动识别为已完成。</span>
         </div>
       </section>
     `;
