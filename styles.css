@@ -8699,3 +8699,32 @@ body.is-project-detail .dossier-sticky-head {
     margin-top: 0.2rem;
   }
 }
+
+@media (min-width: 1181px) {
+  .project-summary-card .dossier-hero {
+    grid-template-columns: minmax(0, 1.12fr) minmax(28rem, 1fr);
+    gap: 1rem;
+  }
+
+  .project-summary-card .dossier-title-row {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) auto;
+    gap: 0.65rem;
+    align-items: center;
+    justify-content: start;
+  }
+
+  .project-summary-card .dossier-title-row h3 {
+    width: auto;
+    min-width: 0;
+  }
+
+  .project-summary-card .dossier-hero-side {
+    justify-content: flex-start;
+  }
+
+  .project-summary-card .stage-rail-card {
+    width: min(100%, 34rem);
+    padding-left: 1rem;
+  }
+}
