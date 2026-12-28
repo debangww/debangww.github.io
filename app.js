@@ -3777,13 +3777,6 @@
                             <div class="task-card-content">${content}</div>
                             <div class="task-card-meta">
                               ${
-                                task.metadata
-                                  ? `<span class="task-owner-time">${escapeHTML(
-                                      task.metadata
-                                    )}</span>`
-                                  : ""
-                              }
-                              ${
                                 task.completed
                                   ? `<span class="task-state-badge is-completed">${
                                       task.autoCompleted && !task.edited

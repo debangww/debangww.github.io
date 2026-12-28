@@ -8461,3 +8461,241 @@ body.is-project-detail .dossier-sticky-head {
     border-top: 1px solid #e7ebf2;
   }
 }
+
+/* Compact content density for project details */
+.dossier-scroll-content {
+  gap: 0.55rem;
+}
+
+.dossier-stack {
+  gap: 0.55rem;
+}
+
+.archive-detail .panel {
+  padding: 0.8rem 0.9rem;
+  border-radius: 0.875rem;
+}
+
+.archive-detail .panel-heading {
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 0.55rem;
+}
+
+.archive-detail .panel-title-wrap {
+  gap: 0.55rem;
+}
+
+.archive-detail .panel-icon {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.625rem;
+}
+
+.archive-detail .panel-icon .icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.archive-detail .panel-index {
+  margin-bottom: 0.1rem;
+  font-size: 0.625rem;
+}
+
+.archive-detail .panel-heading h3 {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.panel-heading-actions {
+  gap: 0.4rem;
+}
+
+.panel-heading-actions .button,
+.panel-heading-actions .panel-link {
+  min-height: 1.85rem;
+  padding: 0 0.55rem;
+  font-size: 0.6875rem;
+}
+
+.new-section-badge,
+.task-postpone-summary,
+.coordination-autosave-badge {
+  min-height: 1.5rem;
+  padding: 0 0.5rem;
+  font-size: 0.6875rem;
+}
+
+.risk-row-head {
+  font-size: 0.6875rem;
+}
+
+.risk-row-head span,
+.risk-row .risk-cell {
+  padding: 0.43rem 0.65rem;
+}
+
+.risk-cell {
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+
+.risk-origin {
+  color: var(--ink);
+}
+
+.risk-row-empty {
+  padding: 0.7rem;
+  font-size: 0.75rem;
+}
+
+.task-progress-strip {
+  gap: 0.65rem;
+  margin-bottom: 0.4rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 0.55rem;
+}
+
+.task-progress-copy {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.task-progress-copy strong {
+  font-size: 0.75rem;
+}
+
+.task-progress-copy span {
+  font-size: 0.6875rem;
+}
+
+.task-progress-track {
+  height: 0.375rem;
+}
+
+.task-filter-button {
+  min-height: 1.85rem;
+  padding: 0 0.55rem;
+  font-size: 0.6875rem;
+  border-radius: 0.45rem;
+}
+
+.coordination-task-list {
+  gap: 0.28rem;
+}
+
+.coordination-task {
+  gap: 0.55rem;
+  align-items: start;
+  padding: 0.4rem 0.55rem;
+  border-radius: 0.55rem;
+}
+
+.task-check-button {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.14rem;
+  border-radius: 0.32rem;
+}
+
+.task-check-button .icon {
+  width: 0.65rem;
+  height: 0.65rem;
+}
+
+.task-content-text {
+  font-size: 0.75rem;
+  line-height: 1.52;
+}
+
+.coordination-task.is-postponed:not(.is-completed) .task-content-text {
+  padding-left: 0.45rem;
+}
+
+.task-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  gap: 0.25rem;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 0.25rem;
+}
+
+.coordination-task .task-card-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.45rem;
+  align-items: start;
+}
+
+.coordination-task .task-card-meta {
+  margin-top: 0;
+}
+
+.task-card-meta {
+  gap: 0.25rem;
+}
+
+.task-card-meta:empty {
+  display: none;
+}
+
+.task-state-badge {
+  min-height: 1.125rem;
+  padding: 0 0.35rem;
+  font-size: 0.625rem;
+}
+
+.task-row-actions {
+  gap: 0.25rem;
+}
+
+.task-row-actions button {
+  min-height: 1.7rem;
+  padding: 0 0.45rem;
+  font-size: 0.6875rem;
+  border-radius: 0.4rem;
+}
+
+.task-edit-box {
+  gap: 0.35rem;
+}
+
+.task-edit-box textarea {
+  min-height: 3.5rem;
+  padding: 0.45rem 0.55rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  border-radius: 0.45rem;
+}
+
+.task-edit-actions .button {
+  min-height: 1.85rem;
+  padding: 0 0.6rem;
+  font-size: 0.6875rem;
+}
+
+.task-panel-note {
+  gap: 0.3rem 0.7rem;
+  margin-top: 0.4rem;
+  font-size: 0.625rem;
+}
+
+.task-empty-state {
+  padding: 0.8rem;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 760px) {
+  .coordination-task .task-card-main {
+    grid-template-columns: 1fr;
+  }
+
+  .task-card-meta {
+    grid-column: 1;
+    justify-content: flex-start;
+    margin-top: 0.2rem;
+  }
+}
