@@ -10,6 +10,10 @@
   const WATCH_STORAGE_KEY = "commercial-weekly-dashboard-watchlist-v1";
   const COMPLETION_STORAGE_KEY =
     "commercial-weekly-dashboard-completion-confirmations-v1";
+  const TASK_STATE_STORAGE_KEY =
+    "commercial-weekly-dashboard-coordination-task-state-v1";
+  const PREVIOUS_GROUP_STORAGE_KEY =
+    "commercial-weekly-dashboard-previous-group-v1";
   const SHARED_KV_BUCKET = "PnVDs5SG7VVH3MJvXAqGFA";
   const SHARED_KV_KEY = "shared-state";
   const SHARED_GITHUB_REPO = "debangww/debangww.github.io";
@@ -47,6 +51,12 @@
     "暂停",
     "终止",
     "完成",
+  ];
+  const PROJECT_STAGE_FLOW = [
+    "初始设计",
+    "设计阶段",
+    "设计定型",
+    "大货阶段",
   ];
   const DEVELOPER_ORDERS = {
     commercial: [
@@ -123,16 +133,16 @@
       dot: "var(--teal)",
     },
     项目后延: {
-      color: "var(--amber)",
-      bg: "var(--amber-soft)",
-      text: "#966006",
-      dot: "var(--amber)",
-    },
-    项目暂停: {
       color: "var(--red)",
       bg: "var(--red-soft)",
       text: "#b4232f",
       dot: "var(--red)",
+    },
+    项目暂停: {
+      color: "#a61b29",
+      bg: "#fde7e9",
+      text: "#8f1724",
+      dot: "#a61b29",
     },
     正常完成: {
       color: "var(--completed)",
@@ -250,6 +260,11 @@
     explorerProjectKey: "",
     pendingFile: null,
     pendingAccessDivisionKey: "",
+    taskStates: loadTaskStates(),
+    hideCompletedTasks: false,
+    editingTaskKey: "",
+    comparisonType: "all",
+    previousGroup: loadPreviousGroup(),
   };
 
   const elements = {
@@ -257,9 +272,12 @@
     overviewView: document.getElementById("view-overview"),
     archivesView: document.getElementById("view-archives"),
     watchlistView: document.getElementById("view-watchlist"),
+    comparisonView: document.getElementById("view-comparison"),
     watchlistContent: document.getElementById("watchlist-content"),
     watchSummary: document.getElementById("watch-summary"),
     watchNavCount: document.getElementById("watch-nav-count"),
+    comparisonContent: document.getElementById("comparison-content"),
+    comparisonSummary: document.getElementById("comparison-summary"),
     kpiGrid: document.getElementById("kpi-grid"),
     officeIndex: document.getElementById("office-index"),
     activeFilters: document.getElementById("active-filters"),
@@ -1440,6 +1458,7 @@
     renderArchiveSelector();
     renderArchive();
     renderWatchlist();
+    renderComparison();
     updateCompletionResetControl();
     updateSharedSyncControl();
   }
@@ -2550,6 +2569,724 @@
     `;
   }
 
+  function comparisonProjectMatcher(project) {
+    const id = normalizeLabel(project?.id);
+    if (id && !/^(SY|MY)$/i.test(id)) {
+      return `id:${id}`;
+    }
+    return `name:${normalizeLabel(project?.name)}`;
+  }
+
+  function comparisonRecordSnapshot(project) {
+    return {
+      name: valueToText(project.name),
+      stage: canonicalStage(project.stage),
+      status: valueToText(project.status),
+      developer: projectDeveloper(project),
+      category: valueToText(project.category),
+      customer: valueToText(project.customer),
+    };
+  }
+
+  function buildWeeklyComparison() {
+    const currentProjects = state.data.projects;
+    const previousDivision = state.previousGroup?.divisions?.[state.activeDivisionKey];
+    const previousProjects = Array.isArray(previousDivision?.projects)
+      ? previousDivision.projects
+      : [];
+    const previousByKey = new Map(
+      previousProjects.map((project) => [
+        comparisonProjectMatcher(project),
+        project,
+      ])
+    );
+    const currentKeys = new Set(
+      currentProjects.map((project) => comparisonProjectMatcher(project))
+    );
+    const items = [];
+    const addItem = (type, project, title, detail = "", before = "", after = "") => {
+      items.push({
+        type,
+        project,
+        title,
+        detail,
+        before,
+        after,
+      });
+    };
+
+    currentProjects.forEach((project) => {
+      const projectKey = comparisonProjectMatcher(project);
+      const previous = previousByKey.get(projectKey);
+      const currentForecast = firstDate(
+        rawValue(project, FIELD_ALIASES.forecastDate)
+      );
+      const previousForecast = firstDate(
+        previous
+          ? rawValue(previous, FIELD_ALIASES.forecastDate)
+          : rawValue(project, FIELD_ALIASES.lastForecastDate)
+      );
+
+      if (previousProjects.length && !previous) {
+        addItem(
+          "newProject",
+          project,
+          "本周新增项目",
+          `${displayProjectId(project)} · ${project.name}`
+        );
+      }
+
+      if (previous) {
+        const before = comparisonRecordSnapshot(previous);
+        const after = comparisonRecordSnapshot(project);
+        const labels = {
+          name: "项目名称",
+          stage: "项目阶段",
+          status: "项目状态",
+          developer: "开发处",
+          category: "产品类别",
+          customer: "客户代码",
+        };
+        const changes = Object.keys(labels).filter(
+          (field) => before[field] !== after[field]
+        );
+        if (changes.length) {
+          addItem(
+            "changed",
+            project,
+            "项目信息发生变化",
+            changes
+              .map(
+                (field) =>
+                  `${labels[field]}：${before[field] || "待补充"} → ${
+                    after[field] || "待补充"
+                  }`
+              )
+              .join("；")
+          );
+        }
+      }
+
+      if (currentForecast && previousForecast) {
+        const dayDifference = Math.round(
+          (currentForecast.getTime() - previousForecast.getTime()) / 86400000
+        );
+        if (dayDifference > 0) {
+          addItem(
+            "delayed",
+            project,
+            `本周预测后延 ${dayDifference} 天`,
+            `${formatDate(previousForecast)} → ${formatDate(currentForecast)}`
+          );
+        } else if (dayDifference < 0) {
+          addItem(
+            "advanced",
+            project,
+            `本周预测提前 ${Math.abs(dayDifference)} 天`,
+            `${formatDate(previousForecast)} → ${formatDate(currentForecast)}`
+          );
+        }
+      }
+
+      const completedNow = /^(正常完成|完成|已完成)$/.test(
+        valueToText(project.status)
+      );
+      const completedBefore = previous
+        ? /^(正常完成|完成|已完成)$/.test(valueToText(previous.status))
+        : false;
+      if (completedNow && !completedBefore) {
+        addItem(
+          "completed",
+          project,
+          "本周新增完成项目",
+          `实际完成：${formatDate(
+            rawValue(project, FIELD_ALIASES.actualProjectDate)
+          )}`
+        );
+      }
+
+      const newContent = state.newContentDiffs?.[projectIdentity(project)] || {};
+      (newContent.risk || []).forEach((line) =>
+        addItem("newRisk", project, "新增风险", line)
+      );
+      (newContent.coordination || []).forEach((line) =>
+        addItem("newTask", project, "新增协调事项", line)
+      );
+
+      coordinationTaskGroups(project).forEach((group) => {
+        const text = group.segments.map((segment) => segment.text).join("");
+        const postpone = analyzeTaskPostponement(text);
+        if (postpone.repeated) {
+          addItem(
+            "consecutiveDelay",
+            project,
+            `任务连续调整 ${postpone.count} 次`,
+            text
+          );
+        }
+      });
+    });
+
+    if (previousProjects.length) {
+      previousProjects.forEach((previous) => {
+        if (!currentKeys.has(comparisonProjectMatcher(previous))) {
+          addItem(
+            "removed",
+            null,
+            "项目已不在本周清单",
+            `${displayProjectId(previous)} · ${previous.name}`
+          );
+        }
+      });
+    }
+    return items;
+  }
+
+  function renderComparison() {
+    if (!elements.comparisonContent || !elements.comparisonSummary) {
+      return;
+    }
+    const items = buildWeeklyComparison();
+    const categories = [
+      ["all", "全部"],
+      ["delayed", "后延项目"],
+      ["advanced", "提前项目"],
+      ["newProject", "新增项目"],
+      ["changed", "变更项目"],
+      ["completed", "完成项目"],
+      ["newRisk", "新增风险"],
+      ["newTask", "新增任务"],
+      ["consecutiveDelay", "连续后延"],
+      ["removed", "移出清单"],
+    ];
+    const counts = Object.fromEntries(
+      categories.map(([type]) => [
+        type,
+        type === "all"
+          ? items.length
+          : items.filter((item) => item.type === type).length,
+      ])
+    );
+    const visibleItems =
+      state.comparisonType === "all"
+        ? items
+        : items.filter((item) => item.type === state.comparisonType);
+    const typeLabels = Object.fromEntries(categories);
+    const hasPrevious = Boolean(
+      state.previousGroup?.divisions?.[state.activeDivisionKey]?.projects?.length
+    );
+
+    elements.comparisonSummary.innerHTML = `
+      <div>
+        <span>本次对比变化</span>
+        <strong>${items.length}</strong>
+      </div>
+      <div>
+        <span>预测后延 / 提前</span>
+        <strong>${counts.delayed} / ${counts.advanced}</strong>
+      </div>
+      <div>
+        <span>新增风险 / 任务</span>
+        <strong>${counts.newRisk} / ${counts.newTask}</strong>
+      </div>
+      <div>
+        <span>对比基准</span>
+        <strong>${hasPrevious ? "上周快照" : "上周预测列"}</strong>
+      </div>
+    `;
+
+    elements.comparisonContent.innerHTML = `
+      ${
+        hasPrevious
+          ? ""
+          : `<div class="comparison-baseline-note">
+              当前已使用表格中的“预测计划（上周）”和新增识别结果进行对比；下次导入新一周数据后，系统将自动保存本周快照，形成完整周对比。
+            </div>`
+      }
+      <div class="comparison-filter-row">
+        ${categories
+          .map(
+            ([type, label]) => `
+              <button
+                class="comparison-filter ${state.comparisonType === type ? "is-active" : ""}"
+                type="button"
+                data-comparison-filter="${type}"
+              >
+                ${label}<span>${counts[type]}</span>
+              </button>
+            `
+          )
+          .join("")}
+      </div>
+      <div class="comparison-change-list">
+        ${
+          visibleItems.length
+            ? visibleItems
+                .map((item) => {
+                  const project = item.project;
+                  return `
+                    <button
+                      class="comparison-change-card is-${escapeAttr(item.type)}"
+                      type="button"
+                      ${project ? `data-open-project="${escapeAttr(project.key)}" data-project-return="comparison"` : "disabled"}
+                    >
+                      <span class="comparison-change-type">${escapeHTML(
+                        typeLabels[item.type] || "变化"
+                      )}</span>
+                      <span class="comparison-change-main">
+                        <strong>${escapeHTML(item.title)}</strong>
+                        <small>${
+                          project
+                            ? `${escapeHTML(displayProjectId(project))} · ${escapeHTML(
+                                project.name
+                              )}`
+                            : "历史项目"
+                        }</small>
+                        ${
+                          item.detail
+                            ? `<p>${escapeHTML(item.detail)}</p>`
+                            : ""
+                        }
+                      </span>
+                      ${
+                        project
+                          ? `<svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow"></use></svg>`
+                          : ""
+                      }
+                    </button>
+                  `;
+                })
+                .join("")
+            : `<div class="comparison-empty-state">
+                <strong>当前分类暂无变化</strong>
+                <span>切换其他分类查看本周周报变化。</span>
+              </div>`
+        }
+      </div>
+    `;
+  }
+
+  function renderProjectStageRail(project) {
+    const rawStage = valueToText(rawValue(project, FIELD_ALIASES.stage));
+    const normalizedStage = canonicalStage(rawStage);
+    const recognizedStage = [
+      "初始设计",
+      "设计阶段",
+      "设计评审",
+      "设计定型",
+      "大货",
+      "大货阶段",
+      "大货交付",
+      "暂停",
+      "终止",
+      "完成",
+    ].includes(rawStage);
+    const special =
+      !rawStage || !recognizedStage
+        ? { label: "阶段未标注", tone: "unknown" }
+        : normalizedStage === "暂停"
+          ? { label: "项目暂停", tone: "paused" }
+          : normalizedStage === "终止"
+            ? { label: "项目终止", tone: "terminated" }
+            : normalizedStage === "完成"
+              ? { label: "项目完成", tone: "completed" }
+              : null;
+
+    if (special) {
+      return `
+        <div class="stage-rail-card is-special" data-tone="${special.tone}">
+          <div class="stage-rail-head">
+            <span>项目阶段</span>
+            <strong>${escapeHTML(special.label)}</strong>
+          </div>
+          <p>该项目当前不适用“初始设计 → 大货阶段”进度轨道。</p>
+        </div>
+      `;
+    }
+
+    const currentIndex = PROJECT_STAGE_FLOW.indexOf(normalizedStage);
+    return `
+      <div class="stage-rail-card" aria-label="项目阶段：${escapeAttr(
+        normalizedStage
+      )}">
+        <div class="stage-rail-head">
+          <span>项目阶段</span>
+          <strong>${escapeHTML(normalizedStage)}</strong>
+        </div>
+        <div class="stage-rail" role="list">
+          ${PROJECT_STAGE_FLOW.map((label, index) => {
+            const stateClass =
+              index < currentIndex
+                ? "is-complete"
+                : index === currentIndex
+                  ? "is-current"
+                  : "is-future";
+            return `
+              <div class="stage-step ${stateClass}" role="listitem">
+                <i aria-hidden="true"></i>
+                <span>${escapeHTML(label)}</span>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  function sourceLinesForField(project, label, text, newLines = new Set()) {
+    const lines = splitSourceSegments(sourceTextSegments(project, label, text));
+    return lines.map((segments) => {
+      const lineText = segments.map((segment) => segment.text).join("");
+      return {
+        segments,
+        text: lineText,
+        isNew: newLines.has(normalizeContentLine(lineText)),
+      };
+    });
+  }
+
+  function riskRowsForProject(project, newRiskLines) {
+    const values = Object.fromEntries(riskManagementFields(project));
+    const risks = sourceLinesForField(
+      project,
+      "项目风险预兆",
+      values["项目风险预兆"] || "",
+      newRiskLines
+    );
+    const impacts = sourceLinesForField(
+      project,
+      "风险影响",
+      values["风险影响"] || "",
+      newRiskLines
+    );
+    const departments = sourceLinesForField(
+      project,
+      "责任部门",
+      values["责任部门"] || "",
+      newRiskLines
+    );
+    const rowCount = Math.max(
+      risks.length,
+      impacts.length > 1 ? impacts.length : 0,
+      departments.length > 1 ? departments.length : 0,
+      1
+    );
+    const at = (items, index) => {
+      if (!items.length) {
+        return { segments: [], text: "", isNew: false };
+      }
+      if (items.length === 1) {
+        return items[0];
+      }
+      return items[index] || { segments: [], text: "", isNew: false };
+    };
+    return Array.from({ length: rowCount }, (_, index) => ({
+      risk: at(risks, index),
+      impact: at(impacts, index),
+      department: at(departments, index),
+    }));
+  }
+
+  function renderRiskRows(rows) {
+    if (!rows.some((row) => row.risk.text || row.impact.text || row.department.text)) {
+      return `<div class="risk-row-empty">未填写风险管理内容</div>`;
+    }
+    return `
+      <div class="risk-row-table" role="table" aria-label="风险管理">
+        <div class="risk-row-head" role="row">
+          <span>项目风险预兆</span>
+          <span>风险影响</span>
+          <span>责任部门</span>
+        </div>
+        ${rows
+          .map((row) => {
+            const isNew = row.risk.isNew || row.impact.isNew || row.department.isNew;
+            const renderCell = (item, fallback = "—") =>
+              item.text
+                ? renderSourceSegments(item.segments)
+                : `<span class="risk-empty-value">${fallback}</span>`;
+            return `
+              <div class="risk-row ${isNew ? "is-new" : ""}" role="row">
+                <div class="risk-cell risk-origin">
+                  ${renderCell(row.risk, "未填写")}
+                  ${isNew ? '<em class="new-badge">新增</em>' : ""}
+                </div>
+                <div class="risk-cell">${renderCell(row.impact)}</div>
+                <div class="risk-cell">${renderCell(row.department)}</div>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+    `;
+  }
+
+  function coordinationTaskGroups(project) {
+    const manualCoordination = getManualEditRecord(project, "coordination");
+    const coordinationText =
+      manualCoordination?.text || coordinationSourceText(project);
+    const storedSegments = manualCoordination?.segments;
+    const sourceSegments =
+      Array.isArray(storedSegments) && storedSegments.length
+        ? storedSegments
+        : sourceTextSegments(project, "任务", coordinationText);
+    const lines = splitSourceSegments(sourceSegments);
+    const groups = [];
+    let current = null;
+    const startsNewTask =
+      /^(?:※\s*)?(?:[（(]?\d+[）)]?\s*[、.．)）:：]|[①②③④⑤⑥⑦⑧⑨⑩]|新增任务|待办任务)/;
+
+    lines.forEach((lineSegments) => {
+      const text = lineSegments.map((segment) => segment.text).join("");
+      if (!text.trim()) {
+        return;
+      }
+      const startsNew = !current || startsNewTask.test(text.trim());
+      if (startsNew) {
+        current = {
+          segments: lineSegments.map((segment) => ({ ...segment })),
+          sourceLines: [text],
+        };
+        groups.push(current);
+      } else {
+        current.segments.push(
+          { text: "\n", color: null, strike: false },
+          ...lineSegments.map((segment) => ({ ...segment }))
+        );
+        current.sourceLines.push(text);
+      }
+    });
+    return groups;
+  }
+
+  function detectTaskCompleted(text) {
+    const value = String(text || "").replace(/\s+/g, " ");
+    return /(?<!未|待|计划|预计|目标|无法|不能)(?:已完成|已完结|完结|完成)(?=$|[\s,，。；;、—\-）)])/.test(
+      value
+    );
+  }
+
+  function analyzeTaskPostponement(text) {
+    const value = String(text || "");
+    const arrowCount = (value.match(/→|->|=>|⇒/g) || []).length;
+    const hasPostponeWord =
+      /(?:后延|延期至|推迟至|调整至|调整到|改至|延到|延至)/.test(value);
+    const explicitCount = Number(
+      value.match(/(?:后延|延期|调整)\s*(\d+)\s*次/)?.[1] || 0
+    );
+    const count = Math.max(
+      arrowCount,
+      hasPostponeWord ? 1 : 0,
+      Number.isFinite(explicitCount) ? explicitCount : 0
+    );
+    return {
+      postponed: count > 0,
+      count,
+      repeated: count >= 2,
+    };
+  }
+
+  function taskMetadataLabel(text) {
+    const value = String(text || "").trim();
+    const candidates = ["——", "--", "—"];
+    let position = -1;
+    let separatorLength = 0;
+    candidates.forEach((separator) => {
+      const index = value.lastIndexOf(separator);
+      if (index > position) {
+        position = index;
+        separatorLength = separator.length;
+      }
+    });
+    if (position < 0) {
+      return "";
+    }
+    const metadata = value.slice(position + separatorLength).trim();
+    return metadata.length <= 80 ? metadata : `${metadata.slice(0, 80)}…`;
+  }
+
+  function taskRecordForProject(project) {
+    const identity = `${projectIdentity(project)}::${state.data.meta.period}`;
+    if (!state.taskStates[identity]) {
+      state.taskStates[identity] = {};
+    }
+    return state.taskStates[identity];
+  }
+
+  function projectCoordinationTasks(project) {
+    const records = taskRecordForProject(project);
+    const newLines = new Set([
+      ...newLinesFor(project, "coordination"),
+      ...(getManualEditRecord(project, "coordination")?.newLines || []),
+    ]);
+    return coordinationTaskGroups(project).map((group, index) => {
+      const key = `task-${index}`;
+      const sourceText = group.segments.map((segment) => segment.text).join("");
+      const record = records[key] || {};
+      const displayText =
+        typeof record.text === "string" ? record.text : sourceText;
+      const segments =
+        typeof record.text === "string"
+          ? [{ text: record.text, color: null, strike: false }]
+          : group.segments;
+      const autoCompleted = detectTaskCompleted(displayText);
+      const completed =
+        typeof record.completed === "boolean"
+          ? record.completed
+          : autoCompleted;
+      const postpone = analyzeTaskPostponement(displayText);
+      return {
+        key,
+        segments,
+        text: displayText,
+        metadata: taskMetadataLabel(displayText),
+        completed,
+        autoCompleted,
+        edited: typeof record.text === "string",
+        isNew:
+          group.sourceLines.some((line) =>
+            newLines.has(normalizeContentLine(line))
+          ) || newLines.has(normalizeContentLine(displayText)),
+        ...postpone,
+      };
+    });
+  }
+
+  function persistCoordinationTasks(project) {
+    const tasks = projectCoordinationTasks(project);
+    const segments = [];
+    const textLines = [];
+    tasks.forEach((task, index) => {
+      if (index > 0) {
+        segments.push({ text: "\n", color: null, strike: false });
+      }
+      segments.push(...task.segments);
+      textLines.push(task.text);
+    });
+    const record = {
+      text: textLines.join("\n"),
+      segments,
+      newLines: newLinesFor(project, "coordination").size
+        ? [...newLinesFor(project, "coordination")]
+        : [],
+      updatedAt: new Date().toISOString(),
+      period: state.data.meta.period,
+    };
+    setManualEdit(project, "coordination", record);
+    void pushSharedCoordination(project, record);
+  }
+
+  function rerenderCurrentProjectDetail() {
+    const project = currentProject();
+    if (!project) {
+      return;
+    }
+    const scrollTop =
+      document.querySelector(".dossier-scroll-content")?.scrollTop || 0;
+    renderArchiveDetail(project);
+    const nextScroll = document.querySelector(".dossier-scroll-content");
+    if (nextScroll) {
+      nextScroll.scrollTop = scrollTop;
+    }
+  }
+
+  function toggleCoordinationTask(project, taskKey) {
+    const task = projectCoordinationTasks(project).find(
+      (candidate) => candidate.key === taskKey
+    );
+    if (!task) {
+      return;
+    }
+    const records = taskRecordForProject(project);
+    records[taskKey] = {
+      ...(records[taskKey] || {}),
+      completed: !task.completed,
+      updatedAt: new Date().toISOString(),
+    };
+    saveTaskStates();
+    rerenderCurrentProjectDetail();
+  }
+
+  function beginCoordinationTaskEdit(taskKey) {
+    window.clearTimeout(coordinationSaveTimer);
+    state.editingTaskKey = taskKey;
+    rerenderCurrentProjectDetail();
+    window.setTimeout(() => {
+      document.querySelector(`[data-task-editor="${taskKey}"]`)?.focus();
+    }, 0);
+  }
+
+  function saveCoordinationTaskEdit(project, taskKey) {
+    window.clearTimeout(coordinationSaveTimer);
+    const editor = document.querySelector(
+      `[data-task-editor="${taskKey}"]`
+    );
+    if (!editor) {
+      return;
+    }
+    const text = editor.value.trim();
+    if (!text) {
+      showToast("任务内容不能为空。");
+      editor.focus();
+      return;
+    }
+    const records = taskRecordForProject(project);
+    records[taskKey] = {
+      ...(records[taskKey] || {}),
+      text,
+      updatedAt: new Date().toISOString(),
+    };
+    state.editingTaskKey = "";
+    saveTaskStates();
+    persistCoordinationTasks(project);
+    rerenderCurrentProjectDetail();
+    showToast("任务内容已保存。");
+  }
+
+  function cancelCoordinationTaskEdit() {
+    window.clearTimeout(coordinationSaveTimer);
+    state.editingTaskKey = "";
+    rerenderCurrentProjectDetail();
+  }
+
+  function autoSaveCoordinationTaskDraft(project, taskKey, text) {
+    const value = String(text || "").trim();
+    if (!value) {
+      return;
+    }
+    const records = taskRecordForProject(project);
+    records[taskKey] = {
+      ...(records[taskKey] || {}),
+      text: value,
+      updatedAt: new Date().toISOString(),
+    };
+    saveTaskStates();
+    persistCoordinationTasks(project);
+    const status = document.querySelector("[data-task-edit-status]");
+    if (status) {
+      status.textContent = "已自动保存";
+      status.dataset.state = "saved";
+    }
+  }
+
+  function queueCoordinationTaskSave(editor) {
+    const taskKey = editor.dataset.taskEditor;
+    const project = currentProject();
+    if (!taskKey || !project) {
+      return;
+    }
+    const status = document.querySelector("[data-task-edit-status]");
+    if (status) {
+      status.textContent = "正在保存…";
+      status.dataset.state = "saving";
+    }
+    window.clearTimeout(coordinationSaveTimer);
+    coordinationSaveTimer = window.setTimeout(
+      () => autoSaveCoordinationTaskDraft(project, taskKey, editor.value),
+      650
+    );
+  }
+
   function renderArchiveDetail(project) {
     const developerPeers = state.data.projects.filter((candidate) => {
       return (
@@ -2562,9 +3299,6 @@
     const previous = developerPeers[(peerIndex - 1 + developerPeers.length) % developerPeers.length];
     const next = developerPeers[(peerIndex + 1) % developerPeers.length];
     const delayDays = project.delayDays;
-    const riskFields = riskManagementFields(project);
-    const riskColumns =
-      RISK_MANAGEMENT_COLUMNS[state.activeDivisionKey] || {};
     const newRiskLines = newLinesFor(project, "risk");
     const projectIsWatched = isWatched(project);
     const maintenanceEnabled = isCurrentDivisionMaintained();
@@ -2579,6 +3313,19 @@
     const remainingManagementNumber = Number(remainingManagementDays);
     const hasRemainingManagementDays =
       remainingManagementDays !== "" && Number.isFinite(remainingManagementNumber);
+    const forecastComparisonNote = !Number.isFinite(delayDays)
+      ? "预测日期待补充"
+      : delayDays > 0
+        ? `后延 ${delayDays} 天`
+        : delayDays < 0
+          ? `提前 ${Math.abs(delayDays)} 天`
+          : "与承诺同日";
+    const forecastTone =
+      Number.isFinite(delayDays) && delayDays > 0
+        ? "is-delay"
+        : Number.isFinite(delayDays) && delayDays < 0
+          ? "is-advance"
+          : "";
     const level = [
       rawValue(project, FIELD_ALIASES.level),
       rawValue(project, FIELD_ALIASES.grade),
@@ -2587,16 +3334,6 @@
       .join(" / ");
     const npiSpecialist =
       rawValue(project, FIELD_ALIASES.specialist) || "待补充";
-    const projectFacts = [
-      ["项目阶段", canonicalStage(project.stage)],
-      ["项目品类", project.category || "未标注"],
-      ["客户代码", project.customer || "未标注"],
-      ["项目等级", level || "未标注"],
-      ["NPI 专员", rawValue(project, FIELD_ALIASES.specialist) || "待补充"],
-      ["项目主管", projectSupervisor(project)],
-      ["开发处", projectDeveloper(project)],
-      ["生产处", normalizeProduction(project.production)],
-    ];
     const timeline = [
       {
         label: "立项",
@@ -2616,12 +3353,28 @@
         value: rawValue(project, FIELD_ALIASES.forecastDate),
         delay: Number.isFinite(delayDays) && delayDays > 0,
         key: true,
+        note: forecastComparisonNote,
+        tone: forecastTone,
       },
       {
         label: "实际完成",
         value: actualCompletion.raw,
         display: actualCompletion.display,
         invalid: actualCompletion.status === "invalid",
+      },
+      {
+        label: "剩余管理天数",
+        value: hasRemainingManagementDays
+          ? String(remainingManagementNumber)
+          : remainingManagementDays,
+        display: hasRemainingManagementDays
+          ? `${remainingManagementNumber} 天`
+          : "待补充",
+        key: true,
+        tone:
+          hasRemainingManagementDays && remainingManagementNumber < 0
+            ? "is-delay"
+            : "",
       },
     ];
 
@@ -2631,7 +3384,13 @@
         <div class="detail-return-bar">
           <button class="detail-return-button" type="button" data-return-office-overview>
             <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow"></use></svg>
-            ${state.detailReturnPage === "watchlist" ? "返回关注项目" : "返回项目总览"}
+            ${
+              state.detailReturnPage === "watchlist"
+                ? "返回关注项目"
+                : state.detailReturnPage === "comparison"
+                  ? "返回周报对比"
+                  : "返回项目总览"
+            }
           </button>
           <button class="watch-toggle ${projectIsWatched ? "is-watched" : ""}" type="button" data-watch-project>
             <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-star"></use></svg>
@@ -2651,63 +3410,56 @@
         <article class="dossier-hero ${
           project.status === "项目暂停" ? "is-paused" : ""
         }">
-        <div class="dossier-topline">
-          <span class="dossier-hero-meta">
-            <span class="dossier-code">${escapeHTML(displayProjectId(project))}</span>
-            <span class="dossier-meta-item">
-              <svg class="icon" aria-hidden="true"><use href="#icon-people"></use></svg>
-              NPI · ${escapeHTML(npiSpecialist)}
-            </span>
-            <span class="dossier-meta-item">项目等级 · ${escapeHTML(level || "未标注")}</span>
-            <span class="dossier-meta-item">${escapeHTML(projectDeveloper(project))}</span>
-          </span>
-          <span class="dossier-status-group">
-            ${
-              completionConfirmed
-                ? '<span class="completion-badge"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>已完成确认</span>'
-                : ""
-            }
-            ${statusPill(project.status)}
-          </span>
-        </div>
-        <h3>
-          ${
-            completionConfirmed
-              ? '<span class="project-completion-check"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg></span>'
-              : ""
-          }
-          <span>${escapeHTML(project.name)}</span>
-        </h3>
-        <div class="dossier-subline">
-          <span>${escapeHTML(project.category || "项目品类未标注")}</span>
-          <span>${escapeHTML(canonicalStage(project.stage))}</span>
-          <span>${escapeHTML(normalizeProduction(project.production))}</span>
-        </div>
-        <div class="dossier-actions">
-          <button class="dossier-action" type="button" data-open-project="${escapeAttr(
-            previous.key
-          )}" data-project-return="${escapeAttr(state.detailReturnPage)}">上一项目</button>
-          <button class="dossier-action" type="button" data-open-project="${escapeAttr(
-            next.key
-          )}" data-project-return="${escapeAttr(state.detailReturnPage)}">下一项目</button>
-        </div>
+          <div class="dossier-hero-main">
+            <div class="dossier-topline">
+              <span class="dossier-hero-meta">
+                <span class="dossier-code">${escapeHTML(displayProjectId(project))}</span>
+                <span class="dossier-meta-item">
+                  <svg class="icon" aria-hidden="true"><use href="#icon-people"></use></svg>
+                  NPI ${escapeHTML(npiSpecialist)}
+                </span>
+                <span class="dossier-meta-item">等级 ${escapeHTML(level || "未标注")}</span>
+                <span class="dossier-meta-item">${escapeHTML(projectDeveloper(project))}</span>
+              </span>
+              <div class="dossier-actions">
+                <button class="dossier-action" type="button" data-open-project="${escapeAttr(
+                  previous.key
+                )}" data-project-return="${escapeAttr(state.detailReturnPage)}">上一项目</button>
+                <button class="dossier-action" type="button" data-open-project="${escapeAttr(
+                  next.key
+                )}" data-project-return="${escapeAttr(state.detailReturnPage)}">下一项目</button>
+              </div>
+            </div>
+            <div class="dossier-title-row">
+              <h3>
+                ${
+                  completionConfirmed
+                    ? '<span class="project-completion-check"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg></span>'
+                    : ""
+                }
+                <span>${escapeHTML(project.name)}</span>
+              </h3>
+              <span class="dossier-status-group">
+                ${
+                  completionConfirmed
+                    ? '<span class="completion-badge"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>已完成确认</span>'
+                    : ""
+                }
+                ${statusPill(project.status)}
+              </span>
+            </div>
+            <div class="dossier-subline dossier-hero-facts">
+              <span><small>产品类别</small>${escapeHTML(project.category || "未标注")}</span>
+              <span><small>开发部门</small>${escapeHTML(projectDeveloper(project))}</span>
+              <span><small>生产工厂</small>${escapeHTML(normalizeProduction(project.production))}</span>
+              <span><small>项目主管</small>${escapeHTML(projectSupervisor(project))}</span>
+            </div>
+          </div>
+          <div class="dossier-hero-side">${renderProjectStageRail(project)}</div>
         </article>
       </div>
 
       <div class="dossier-scroll-content">
-      <div class="facts-grid">
-        ${projectFacts
-          .map(
-            ([label, value]) => `
-              <div class="fact-item">
-                <span>${escapeHTML(label)}</span>
-                <strong title="${escapeAttr(value)}">${escapeHTML(value)}</strong>
-              </div>
-            `
-          )
-          .join("")}
-      </div>
-
       <section class="panel timeline-panel">
         <div class="panel-heading">
           <div class="panel-title-wrap">
@@ -2730,19 +3482,6 @@
                   </span>`
                 : ""
             }
-            <span class="management-days ${
-              hasRemainingManagementDays && remainingManagementNumber < 0
-                ? "is-overdue"
-                : ""
-            }">
-              <span>剩余管理天数</span>
-              <strong>${escapeHTML(
-                hasRemainingManagementDays
-                  ? String(remainingManagementNumber)
-                  : remainingManagementDays || "—"
-              )}</strong>
-              <em>天</em>
-            </span>
             <span class="panel-hint">${escapeHTML(delayText(delayDays))}</span>
           </div>
         </div>
@@ -2752,11 +3491,16 @@
               (item) => `
                 <div class="timeline-item ${item.key ? "is-key" : ""} ${
                   item.delay ? "is-delay" : ""
-                }">
+                } ${item.tone || ""}">
                   <span>${escapeHTML(item.label)}</span>
                   <strong class="${item.invalid ? "is-invalid" : ""}">${escapeHTML(
                     item.display ?? (formatDate(item.value) || "待补充")
                   )}</strong>
+                  ${
+                    item.note
+                      ? `<small class="timeline-note">${escapeHTML(item.note)}</small>`
+                      : ""
+                  }
                 </div>
               `
             )
@@ -2774,7 +3518,7 @@
         }
       </section>
 
-      <div class="dossier-parallel-grid">
+      <div class="dossier-stack">
         <section class="panel risk-panel">
           <div class="panel-heading">
             <div class="panel-title-wrap">
@@ -2793,30 +3537,7 @@
             </div>
           </div>
           <div class="editable-content" data-edit-content="risk">
-            <div class="risk-management-grid">
-              ${riskFields
-                .map(([label, value]) => {
-                  const itemIsNew = value
-                    .split(/\r?\n/)
-                    .some((line) => newRiskLines.has(normalizeContentLine(line)));
-                  return `
-                    <div class="risk-management-item ${
-                      itemIsNew ? "is-new-group" : ""
-                    }" data-source-column="${escapeAttr(
-                      riskColumns[label] || ""
-                    )}">
-                      <span>${escapeHTML(label)}</span>
-                      <p>${renderSourceHighlightedLines(
-                        project,
-                        label,
-                        value,
-                        newRiskLines
-                      )}</p>
-                    </div>
-                  `;
-                })
-                .join("")}
-            </div>
+            ${renderRiskRows(riskRowsForProject(project, newRiskLines))}
           </div>
         </section>
         ${renderCoordinationPanel(project)}
@@ -2966,28 +3687,20 @@
 
   function renderCoordinationPanel(project) {
     const maintenanceEnabled = isCurrentDivisionMaintained();
-    const manualCoordination = getManualEditRecord(project, "coordination");
-    const coordinationText =
-      manualCoordination?.text || coordinationSourceText(project);
-    const newCoordinationLines = new Set([
-      ...newLinesFor(project, "coordination"),
-      ...(manualCoordination?.newLines || []),
-    ]);
-    const storedSegments = manualCoordination?.segments;
-    const sourceSegments =
-      Array.isArray(storedSegments) && storedSegments.length
-        ? storedSegments
-        : sourceTextSegments(project, "任务", coordinationText);
-    const sourceLines = splitSourceSegments(sourceSegments);
-    const lines = sourceLines.length ? sourceLines : [[]];
-    const hasNewLines = lines.some((line) =>
-      newCoordinationLines.has(
-        normalizeContentLine(line.map((segment) => segment.text).join(""))
-      )
-    );
+    const tasks = projectCoordinationTasks(project);
+    const completedCount = tasks.filter((task) => task.completed).length;
+    const remainingCount = tasks.length - completedCount;
+    const completionPercent = tasks.length
+      ? Math.round((completedCount / tasks.length) * 100)
+      : 0;
+    const visibleTasks = state.hideCompletedTasks
+      ? tasks.filter((task) => !task.completed)
+      : tasks;
+    const hasNewTasks = tasks.some((task) => task.isNew);
+    const hasPostponedTasks = tasks.some((task) => task.postponed);
 
     return `
-      <section class="panel coordination-panel">
+      <section class="panel coordination-panel taskized-panel">
         <div class="panel-heading">
           <div class="panel-title-wrap">
             <span class="panel-icon">
@@ -3000,8 +3713,13 @@
           </div>
           <div class="panel-heading-actions">
             ${
-              hasNewLines
+              hasNewTasks
                 ? '<span class="new-section-badge">含新增</span>'
+                : ""
+            }
+            ${
+              hasPostponedTasks
+                ? '<span class="task-postpone-summary">含后延任务</span>'
                 : ""
             }
             ${renderWpsMaintenanceLink()}
@@ -3015,52 +3733,134 @@
             }
           </div>
         </div>
-        <div class="coordination-list">
-          <div class="coordination-item coordination-item-editable ${
-            hasNewLines ? "is-new-group" : ""
-          }">
-            <div class="coordination-item-head">
-              <span>任务</span>
-              <small ${
-                maintenanceEnabled ? "data-coordination-status" : ""
-              }>${
-                maintenanceEnabled
-                  ? "点击文字直接编辑；云端更新请导出 Excel 后上传 WPS"
-                  : "民用照明事业部仅查看，不进行维护"
-              }</small>
-            </div>
-            <div
-              class="coordination-editor ${
-                maintenanceEnabled ? "" : "is-read-only"
-              }"
-              contenteditable="${maintenanceEnabled ? "true" : "false"}"
-              role="textbox"
-              aria-label="协调事项，点击文字直接编辑"
-              aria-multiline="true"
-              spellcheck="false"
-              ${maintenanceEnabled ? "data-coordination-editor" : ""}
-            >${lines
-              .map((segments, index) => {
-                const lineText = segments
-                  .map((segment) => segment.text)
-                  .join("");
-                const isNew = newCoordinationLines.has(
-                  normalizeContentLine(lineText)
-                );
-                const content = lineText
-                  ? renderSourceSegments(segments) +
-                    (isNew
-                      ? '<em class="new-badge" contenteditable="false">新增</em>'
-                      : "")
-                  : "<br>";
-                return `<span class="coordination-edit-line ${
-                  isNew ? "is-new" : ""
-                }">${content}</span>${
-                  index < lines.length - 1 ? "<br>" : ""
-                }`;
-              })
-              .join("")}</div>
+        <div class="task-progress-strip">
+          <div class="task-progress-copy">
+            <strong>${completedCount} / ${tasks.length} 已完成</strong>
+            <span>未完成 ${remainingCount} 项 · 完成率 ${completionPercent}%</span>
           </div>
+          <div class="task-progress-track" aria-label="任务完成率 ${completionPercent}%">
+            <i style="--progress:${completionPercent}%"></i>
+          </div>
+          <button
+            class="task-filter-button ${state.hideCompletedTasks ? "is-active" : ""}"
+            type="button"
+            data-task-toggle-hidden
+            aria-pressed="${state.hideCompletedTasks}"
+          >
+            ${state.hideCompletedTasks ? "显示已完成" : "隐藏已完成"}
+          </button>
+        </div>
+        <div class="coordination-task-list">
+          ${
+            tasks.length === 0
+              ? '<div class="task-empty-state">协调事项暂未填写</div>'
+              : visibleTasks.length === 0
+                ? '<div class="task-empty-state">所有任务均已完成，已按筛选隐藏</div>'
+                : visibleTasks
+                    .map((task) => {
+                      const isEditing =
+                        state.editingTaskKey === task.key && maintenanceEnabled;
+                      const content = isEditing
+                        ? `
+                          <div class="task-edit-box">
+                            <span class="task-edit-status" data-task-edit-status data-state="saved">已自动保存</span>
+                            <textarea data-task-editor="${escapeAttr(
+                              task.key
+                            )}" rows="3">${escapeHTML(task.text)}</textarea>
+                            <div class="task-edit-actions">
+                              <button class="button button-quiet" type="button" data-task-cancel>取消</button>
+                              <button class="button button-primary" type="button" data-task-save="${escapeAttr(
+                                task.key
+                              )}">保存任务</button>
+                            </div>
+                          </div>
+                        `
+                        : `<div class="task-content-text">${
+                            task.edited
+                              ? escapeHTML(task.text)
+                              : renderSourceSegments(task.segments)
+                          }</div>`;
+                      return `
+                        <article class="coordination-task ${
+                          task.completed ? "is-completed" : ""
+                        } ${task.isNew ? "is-new" : ""} ${
+                          task.postponed ? "is-postponed" : ""
+                        }" data-task-key="${escapeAttr(task.key)}">
+                          <button
+                            class="task-check-button"
+                            type="button"
+                            data-task-toggle="${escapeAttr(task.key)}"
+                            aria-pressed="${task.completed}"
+                            aria-label="${task.completed ? "撤销完成" : "标记完成"}"
+                          >
+                            ${
+                              task.completed
+                                ? '<svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>'
+                                : ""
+                            }
+                          </button>
+                          <div class="task-card-main">
+                            <div class="task-card-content">${content}</div>
+                            <div class="task-card-meta">
+                              ${
+                                task.metadata
+                                  ? `<span class="task-owner-time">${escapeHTML(
+                                      task.metadata
+                                    )}</span>`
+                                  : ""
+                              }
+                              ${
+                                task.completed
+                                  ? `<span class="task-state-badge is-completed">${
+                                      task.autoCompleted && !task.edited
+                                        ? "WPS已完成"
+                                        : "已完成"
+                                    }</span>`
+                                  : ""
+                              }
+                              ${
+                                task.isNew
+                                  ? '<span class="task-state-badge is-new">新增</span>'
+                                  : ""
+                              }
+                              ${
+                                task.postponed
+                                  ? `<span class="task-state-badge is-postponed">${
+                                      task.count > 1
+                                        ? `连续后延 ${task.count} 次`
+                                        : "后延"
+                                    }</span>`
+                                  : ""
+                              }
+                              ${
+                                task.repeated
+                                  ? '<span class="task-state-badge is-priority">重点跟进</span>'
+                                  : ""
+                              }
+                            </div>
+                          </div>
+                          ${
+                            maintenanceEnabled && !isEditing
+                              ? `<div class="task-row-actions">
+                                  <button type="button" data-task-edit="${escapeAttr(
+                                    task.key
+                                  )}">编辑</button>
+                                  <button type="button" data-task-toggle="${escapeAttr(
+                                    task.key
+                                  )}">${task.completed ? "撤销" : "完成"}</button>
+                                </div>`
+                              : ""
+                          }
+                        </article>
+                      `;
+                    })
+                    .join("")
+          }
+        </div>
+        <div class="task-panel-note">
+          <span><i class="task-note-dot is-new"></i>新增任务</span>
+          <span><i class="task-note-dot is-postponed"></i>后延任务</span>
+          <span>WPS 备注含“完成 / 已完成 / 完结 / 已完结”时自动识别为已完成。</span>
         </div>
       </section>
     `;
@@ -3440,6 +4240,54 @@
     } catch (error) {
       console.warn("New-content markers could not be loaded.", error);
       return {};
+    }
+  }
+
+  function loadTaskStates() {
+    try {
+      const parsed = JSON.parse(
+        window.localStorage.getItem(TASK_STATE_STORAGE_KEY) || "{}"
+      );
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? parsed
+        : {};
+    } catch (error) {
+      console.warn("Coordination task state could not be loaded.", error);
+      return {};
+    }
+  }
+
+  function saveTaskStates() {
+    window.localStorage.setItem(
+      TASK_STATE_STORAGE_KEY,
+      JSON.stringify(state.taskStates || {})
+    );
+  }
+
+  function loadPreviousGroup() {
+    try {
+      const parsed = JSON.parse(
+        window.localStorage.getItem(PREVIOUS_GROUP_STORAGE_KEY) || "null"
+      );
+      return isValidGroup(parsed) ? parsed : null;
+    } catch (error) {
+      console.warn("Previous weekly snapshot could not be loaded.", error);
+      return null;
+    }
+  }
+
+  function savePreviousGroup(group) {
+    if (!isValidGroup(group)) {
+      return;
+    }
+    state.previousGroup = cloneData(group);
+    try {
+      window.localStorage.setItem(
+        PREVIOUS_GROUP_STORAGE_KEY,
+        JSON.stringify(state.previousGroup)
+      );
+    } catch (error) {
+      console.warn("Previous weekly snapshot could not be saved.", error);
     }
   }
 
@@ -4017,7 +4865,7 @@
     if (stage === "设计评审") {
       return "设计阶段";
     }
-    if (stage === "大货交付") {
+    if (["大货", "大货交付"].includes(stage)) {
       return "大货阶段";
     }
     if (["初始设计", "设计阶段", "设计定型", "大货阶段", "暂停", "终止", "完成"].includes(stage)) {
@@ -4219,11 +5067,13 @@
       overview: elements.overviewView,
       archives: elements.archivesView,
       watchlist: elements.watchlistView,
+      comparison: elements.comparisonView,
     };
     const titles = {
       overview: "项目周报",
       archives: "开发处",
       watchlist: "关注项目",
+      comparison: "周报对比",
     };
     Object.entries(views).forEach(([key, view]) => {
       view.hidden = key !== page;
@@ -4241,6 +5091,9 @@
     }
     if (page === "watchlist") {
       renderWatchlist();
+    }
+    if (page === "comparison") {
+      renderComparison();
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -4401,6 +5254,11 @@
           switchPage("watchlist");
           return;
         }
+        if (state.detailReturnPage === "comparison") {
+          state.selectedProjectKey = "";
+          switchPage("comparison");
+          return;
+        }
         state.selectedProjectKey = "";
         renderArchiveSelector();
         renderArchive();
@@ -4434,6 +5292,48 @@
 
       if (event.target.closest("[data-close-completion]")) {
         closeCompletionModal();
+        return;
+      }
+
+      const taskToggle = event.target.closest("[data-task-toggle]");
+      if (taskToggle) {
+        const project = currentProject();
+        if (project) {
+          toggleCoordinationTask(project, taskToggle.dataset.taskToggle);
+        }
+        return;
+      }
+
+      const taskEdit = event.target.closest("[data-task-edit]");
+      if (taskEdit) {
+        beginCoordinationTaskEdit(taskEdit.dataset.taskEdit);
+        return;
+      }
+
+      const taskSave = event.target.closest("[data-task-save]");
+      if (taskSave) {
+        const project = currentProject();
+        if (project) {
+          saveCoordinationTaskEdit(project, taskSave.dataset.taskSave);
+        }
+        return;
+      }
+
+      if (event.target.closest("[data-task-cancel]")) {
+        cancelCoordinationTaskEdit();
+        return;
+      }
+
+      if (event.target.closest("[data-task-toggle-hidden]")) {
+        state.hideCompletedTasks = !state.hideCompletedTasks;
+        rerenderCurrentProjectDetail();
+        return;
+      }
+
+      const comparisonFilter = event.target.closest("[data-comparison-filter]");
+      if (comparisonFilter) {
+        state.comparisonType = comparisonFilter.dataset.comparisonFilter || "all";
+        renderComparison();
         return;
       }
 
@@ -4578,6 +5478,11 @@
       );
       if (coordinationEditor) {
         queueCoordinationSave(coordinationEditor);
+        return;
+      }
+      const taskEditor = event.target.closest("[data-task-editor]");
+      if (taskEditor) {
+        queueCoordinationTaskSave(taskEditor);
       }
     });
 
@@ -4939,10 +5844,10 @@
         project.divisionKey = state.activeDivisionKey;
       });
       const newContentDiffs = computeNewContentDiffs(state.data, imported);
-      state.newContentDiffs = mergeNewContentDiffs(
-        state.newContentDiffs,
-        newContentDiffs
-      );
+      state.newContentDiffs =
+        imported.meta.period !== previousPeriod
+          ? newContentDiffs
+          : mergeNewContentDiffs(state.newContentDiffs, newContentDiffs);
       try {
         window.localStorage.setItem(
           NEW_CONTENT_STORAGE_KEY,
@@ -4950,6 +5855,9 @@
         );
       } catch (error) {
         console.warn("New-content markers could not be persisted.", error);
+      }
+      if (imported.meta.period !== previousPeriod) {
+        savePreviousGroup(state.group);
       }
       state.group.divisions[state.activeDivisionKey] = imported;
       state.data = imported;
@@ -5021,6 +5929,8 @@
     window.localStorage.removeItem(STORAGE_KEY);
     window.localStorage.removeItem(GROUP_STORAGE_KEY);
     window.localStorage.removeItem(NEW_CONTENT_STORAGE_KEY);
+    window.localStorage.removeItem(PREVIOUS_GROUP_STORAGE_KEY);
+    state.previousGroup = null;
     updateMeta();
     renderAll();
     clearFileSelection();

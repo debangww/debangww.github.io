@@ -13,7 +13,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://debangww.github.io/" />
     <title>项目周报</title>
-    <link rel="stylesheet" href="styles.css?v=202612241800" />
+    <link rel="stylesheet" href="styles.css?v=202612281200" />
   </head>
   <body class="is-access-locked" data-page="overview">
     <svg class="svg-sprite" aria-hidden="true">
@@ -153,6 +153,13 @@
               <strong>关注项目</strong>
             </span>
             <span id="watch-nav-count" class="nav-count" hidden>0</span>
+          </button>
+          <button class="nav-item" type="button" data-page="comparison">
+            <svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg>
+            <span class="nav-copy">
+              <small>周分析</small>
+              <strong>周报对比</strong>
+            </span>
           </button>
           <a
             class="nav-item"
@@ -479,6 +486,24 @@
             </div>
           </div>
         </section>
+
+        <section id="view-comparison" class="view" aria-label="周报对比" hidden>
+          <div class="comparison-page">
+            <div class="comparison-intro">
+              <div>
+                <p class="section-kicker">WEEKLY CHANGE REVIEW</p>
+                <h2>周报自动对比</h2>
+                <p>自动识别新增、变更、后延、提前、完成、风险与协调任务变化。</p>
+              </div>
+              <span class="comparison-auto-badge">
+                <i aria-hidden="true"></i>
+                自动对比
+              </span>
+            </div>
+            <div id="comparison-summary" class="comparison-summary-grid"></div>
+            <div id="comparison-content" class="comparison-content"></div>
+          </div>
+        </section>
       </main>
     </div>
 
@@ -742,7 +767,7 @@
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <script src="vendor/xlsx.full.min.js"></script>
-    <script src="data.js?v=202612241800"></script>
-    <script src="app.js?v=202612241800"></script>
+    <script src="data.js?v=202612281200"></script>
+    <script src="app.js?v=202612281200"></script>
   </body>
 </html>
