@@ -3754,6 +3754,12 @@
                               ? escapeHTML(task.text)
                               : renderSourceSegments(task.segments)
                           }</div>`;
+                      const postponeBadge = task.postponed
+                        ? `<span class="task-front-postponed" title="识别到任务时间调整或后延">
+                            <b aria-hidden="true">※</b>
+                            ${task.count > 1 ? `后延 ${task.count} 次` : "后延"}
+                          </span>`
+                        : "";
                       return `
                         <article class="coordination-task ${
                           task.completed ? "is-completed" : ""
@@ -3774,7 +3780,9 @@
                             }
                           </button>
                           <div class="task-card-main">
-                            <div class="task-card-content">${content}</div>
+                            <div class="task-card-content ${
+                              task.postponed ? "has-postpone" : ""
+                            }">${postponeBadge}${content}</div>
                             <div class="task-card-meta">
                               ${
                                 task.completed
@@ -3788,15 +3796,6 @@
                               ${
                                 task.isNew
                                   ? '<span class="task-state-badge is-new">新增</span>'
-                                  : ""
-                              }
-                              ${
-                                task.postponed
-                                  ? `<span class="task-state-badge is-postponed">${
-                                      task.count > 1
-                                        ? `连续后延 ${task.count} 次`
-                                        : "后延"
-                                    }</span>`
                                   : ""
                               }
                               ${

@@ -8639,6 +8639,44 @@ body.is-project-detail .dossier-sticky-head {
   gap: 0.25rem;
 }
 
+.task-card-content {
+  min-width: 0;
+}
+
+.task-card-content.has-postpone {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.45rem;
+  align-items: start;
+}
+
+.task-front-postponed {
+  display: inline-flex;
+  gap: 0.18rem;
+  align-items: center;
+  min-height: 1.25rem;
+  padding: 0.15rem 0.42rem;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  background: #c92e45;
+  border-radius: 0.32rem;
+  box-shadow: 0 0.18rem 0.45rem rgb(201 46 69 / 20%);
+}
+
+.task-front-postponed b {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.coordination-task.is-completed .task-front-postponed {
+  color: #a82b3e;
+  background: #ffe5e9;
+  box-shadow: none;
+}
+
 .task-card-meta:empty {
   display: none;
 }
