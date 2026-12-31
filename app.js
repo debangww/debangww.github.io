@@ -3022,6 +3022,44 @@
     `;
   }
 
+  function looksLikeNewTaskLine(value) {
+    return /^(?:※\s*)?(?:[（(]?\d+[）)]?\s*[、.．)）:：]|[①②③④⑤⑥⑦⑧⑨⑩]|新增任务|待办任务)/.test(
+      String(value || "").trim()
+    );
+  }
+
+  function textHasMultipleTaskLines(value) {
+    return String(value || "")
+      .split(/\r?\n/)
+      .filter((line) => looksLikeNewTaskLine(line)).length > 1;
+  }
+
+  function splitNewTaskInput(value) {
+    const lines = String(value || "")
+      .replace(/\r\n?/g, "\n")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const groups = [];
+    let current = [];
+    lines.forEach((line) => {
+      if (looksLikeNewTaskLine(line)) {
+        if (current.length) {
+          groups.push(current);
+        }
+        current = [line];
+      } else if (current.length) {
+        current.push(line);
+      } else {
+        current = [line];
+      }
+    });
+    if (current.length) {
+      groups.push(current);
+    }
+    return groups.map((group) => group.join("\n"));
+  }
+
   function coordinationTaskGroups(project) {
     const manualCoordination = getManualEditRecord(project, "coordination");
     const coordinationText =
@@ -3034,15 +3072,12 @@
     const lines = splitSourceSegments(sourceSegments);
     const groups = [];
     let current = null;
-    const startsNewTask =
-      /^(?:※\s*)?(?:[（(]?\d+[）)]?\s*[、.．)）:：]|[①②③④⑤⑥⑦⑧⑨⑩]|新增任务|待办任务)/;
-
     lines.forEach((lineSegments) => {
       const text = lineSegments.map((segment) => segment.text).join("");
       if (!text.trim()) {
         return;
       }
-      const startsNew = !current || startsNewTask.test(text.trim());
+      const startsNew = !current || looksLikeNewTaskLine(text);
       if (startsNew) {
         current = {
           segments: lineSegments.map((segment) => ({ ...segment })),
@@ -3125,14 +3160,17 @@
       ...newLinesFor(project, "coordination"),
       ...(getManualEditRecord(project, "coordination")?.newLines || []),
     ]);
-    return coordinationTaskGroups(project).map((group, index) => {
+    const parsedTasks = coordinationTaskGroups(project).map((group, index) => {
       const key = `task-${index}`;
       const sourceText = group.segments.map((segment) => segment.text).join("");
       const record = records[key] || {};
+      const useRecordText =
+        typeof record.text === "string" &&
+        !textHasMultipleTaskLines(record.text);
       const displayText =
-        typeof record.text === "string" ? record.text : sourceText;
+        useRecordText ? record.text : sourceText;
       const segments =
-        typeof record.text === "string"
+        useRecordText
           ? [{ text: record.text, color: null, strike: false }]
           : group.segments;
       const autoCompleted = detectTaskCompleted(displayText);
@@ -3148,7 +3186,7 @@
         metadata: taskMetadataLabel(displayText),
         completed,
         autoCompleted,
-        edited: typeof record.text === "string",
+        edited: useRecordText,
         isNew:
           Boolean(record.isNew) ||
           group.sourceLines.some((line) =>
@@ -3157,6 +3195,18 @@
           newLines.has(normalizeContentLine(displayText)),
         ...postpone,
       };
+    });
+    const seenTaskTexts = new Set();
+    return parsedTasks.filter((task) => {
+      const signature = normalizeContentLine(task.text);
+      if (!signature) {
+        return false;
+      }
+      if (seenTaskTexts.has(signature)) {
+        return false;
+      }
+      seenTaskTexts.add(signature);
+      return true;
     });
   }
 
@@ -3295,17 +3345,19 @@
     const identity = `${projectIdentity(project)}::${state.data.meta.period}`;
     const now = new Date().toISOString();
     const currentTasks = projectCoordinationTasks(project);
+    const insertedTexts = splitNewTaskInput(text);
+    const insertedTasks = insertedTexts.map((taskText) => ({
+      text: taskText,
+      segments: [{ text: taskText, color: null, strike: false }],
+      completed: false,
+      edited: true,
+      isNew: true,
+      postponed: false,
+      repeated: false,
+      count: 0,
+    }));
     const nextTasks = [
-      {
-        text,
-        segments: [{ text, color: null, strike: false }],
-        completed: false,
-        edited: true,
-        isNew: true,
-        postponed: false,
-        repeated: false,
-        count: 0,
-      },
+      ...insertedTasks,
       ...currentTasks.map((task) => ({ ...task })),
     ];
     const nextRecords = {};
@@ -3315,10 +3367,10 @@
         isNew: Boolean(task.isNew),
         updatedAt: now,
       };
-      if (index === 0 || task.edited) {
+      if (task.isNew || task.edited) {
         record.text = task.text;
       }
-      if (index === 0) {
+      if (task.isNew) {
         record.createdAt = now;
       }
       nextRecords[`task-${index}`] = record;
